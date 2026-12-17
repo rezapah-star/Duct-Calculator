@@ -1,0 +1,1907 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Ductulator HVAC</title>
+<meta name="claude:search" content="Kalkulator ducting HVAC interaktif untuk duct bulat dan persegi, mirip Lindab Vent Tools atau ductulator. Isi dua dari debit udara, kecepatan, rugi tekan per meter atau ukuran duct, sisanya dihitung otomatis dengan Darcy-Weisbach dan Colebrook-White. Tampilan biru tua dan abu-abu terang dengan penampang duct berskala dan indikator hijau, kuning, merah.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: pita header biru tua, baris tab + material, lalu dua kolom (parameter | status, penampang, hasil), tabel ukuran ekuivalen di bawah. */
+:root{
+  --bg:#ECEFF4; --surface:#FFFFFF; --surface2:#F3F5F9; --line:#D3DAE5;
+  --fg:#10233D; --muted:#566880;
+  --brand:#0B2545; --brand-fg:#E8F0FB; --brand-muted:#9DB4D1;
+  --accent:#1D5FD0; --accent-fg:#FFFFFF; --accent-soft:#E2ECFC;
+  --ok:#14663A; --ok-bg:#E2F4E8; --ok-solid:#1FA64F;
+  --warn:#7A4A00; --warn-bg:#FCEFC6; --warn-solid:#E5A100;
+  --bad:#9B1C1C; --bad-bg:#FBE2E2; --bad-solid:#DC3545;
+  --duct:#6E829C;
+  --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#08121F; --surface:#0F1D31; --surface2:#142540; --line:#243957;
+    --fg:#E6EDF7; --muted:#93A5BD;
+    --brand:#0A1A30; --brand-fg:#E8F0FB; --brand-muted:#8CA3C2;
+    --accent:#6FA8FF; --accent-fg:#06152B; --accent-soft:#16315C;
+    --ok:#6EE79A; --ok-bg:#0E2C1B; --ok-solid:#2DBE63;
+    --warn:#FCD34D; --warn-bg:#35280A; --warn-solid:#E5A100;
+    --bad:#FCA5A5; --bad-bg:#3A1313; --bad-solid:#E5586A;
+    --duct:#8EA3BF; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#08121F; --surface:#0F1D31; --surface2:#142540; --line:#243957;
+  --fg:#E6EDF7; --muted:#93A5BD;
+  --brand:#0A1A30; --brand-fg:#E8F0FB; --brand-muted:#8CA3C2;
+  --accent:#6FA8FF; --accent-fg:#06152B; --accent-soft:#16315C;
+  --ok:#6EE79A; --ok-bg:#0E2C1B; --ok-solid:#2DBE63;
+  --warn:#FCD34D; --warn-bg:#35280A; --warn-solid:#E5A100;
+  --bad:#FCA5A5; --bad-bg:#3A1313; --bad-solid:#E5586A;
+  --duct:#8EA3BF; color-scheme:dark;
+}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.45}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin-left:auto;margin-right:auto}
+.hdr{background:var(--brand);color:var(--brand-fg);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:14px}
+.hdr h1{font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.1}
+.hdr p{color:var(--brand-muted);font-size:12.5px;margin-top:3px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 11.5px var(--mono);padding:4px 8px;border-radius:4px;border:1px solid rgba(157,180,209,.35);color:var(--brand-fg);white-space:nowrap}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.card-h{font:600 11.5px/1.2 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.seg{display:inline-flex;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:3px;gap:2px}
+.seg button{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:6px;font:600 14px var(--sans);color:var(--muted);cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--accent);color:var(--accent-fg)}
+.seg button:focus-visible,.role:focus-visible,.btn:focus-visible,.use:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lbl{font:600 12px var(--sans);color:var(--muted);letter-spacing:.02em}
+.sel{height:46px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);font:500 14px var(--sans);max-width:100%}
+.sel:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.sel.sm{height:38px;font-size:13px}
+.fld{display:flex;align-items:center;flex:1;min-width:0;height:46px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.fld:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.fld.sm{height:38px}
+.fld .pfx{padding-left:10px;font:600 12px var(--mono);color:var(--muted);white-space:nowrap}
+.fld input{flex:1;min-width:0;height:100%;border:0;background:transparent;padding:0 10px;text-align:right;font:500 18px var(--mono);color:var(--fg);outline:0;font-variant-numeric:tabular-nums}
+.fld.sm input{font-size:15px}
+.prow.is-out .fld{background:var(--surface2);border-style:dashed}
+.role{font:600 10px var(--mono);letter-spacing:.08em;padding:3px 7px;border-radius:4px;border:1px solid var(--line);color:var(--muted);background:transparent;cursor:pointer}
+.prow.is-in .role{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn{font:600 13px var(--sans);padding:8px 12px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.btn:hover{background:var(--surface2)}
+.hint{font-size:13px;color:var(--muted)}
+.stale{opacity:.45;transition:opacity .15s}
+.stat{border-radius:8px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start}
+.stat .sym{font:700 18px/1 var(--mono);padding-top:2px}
+.stat b{display:block;font-size:16px;font-weight:700}
+.stat span.d{font-size:13px}
+.stat.lv0{background:var(--ok-bg);color:var(--ok)}
+.stat.lv1{background:var(--warn-bg);color:var(--warn)}
+.stat.lv2{background:var(--bad-bg);color:var(--bad)}
+.stat.lv9{background:var(--surface2);color:var(--muted)}
+.gauge .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.gauge .top span{font:600 12px var(--sans);color:var(--muted)}
+.gauge .top b{font:600 14px var(--mono);font-variant-numeric:tabular-nums}
+.track{position:relative;height:10px;border-radius:5px}
+.track.tv{background:linear-gradient(90deg,var(--ok-solid) 0 50%,var(--warn-solid) 50% 66.667%,var(--bad-solid) 66.667% 100%)}
+.track.tp{background:linear-gradient(90deg,var(--ok-solid) 0 40%,var(--warn-solid) 40% 60%,var(--bad-solid) 60% 100%)}
+.mark{position:absolute;top:-5px;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:var(--fg);box-shadow:0 0 0 2px var(--surface)}
+.ticks{position:relative;height:16px;margin-top:4px;font:500 10.5px var(--mono);color:var(--muted)}
+.ticks i{position:absolute;transform:translateX(-50%);font-style:normal}
+.ticks i:first-child{transform:none}
+.ticks i:last-child{transform:translateX(-100%)}
+.svgwrap svg{display:block;width:100%;height:auto;max-height:340px}
+.svgwrap text{font-family:var(--mono);font-size:11.5px;fill:var(--fg)}
+.svgwrap .dim{stroke:var(--muted);stroke-width:1;fill:none}
+.svgwrap .mk{fill:var(--muted)}
+.svgwrap .sec{stroke:var(--duct);stroke-width:5;stroke-linejoin:round}
+.svgwrap .s0{fill:var(--ok-solid);fill-opacity:.2}
+.svgwrap .s1{fill:var(--warn-solid);fill-opacity:.24}
+.svgwrap .s2{fill:var(--bad-solid);fill-opacity:.24}
+.svgwrap .s9{fill:var(--muted);fill-opacity:.12}
+.svgwrap .flow{fill:none;stroke:var(--muted);stroke-width:1.2}
+.svgwrap .flowdot{fill:var(--muted)}
+.svgwrap .scale{stroke:var(--fg);stroke-width:2}
+dl.ro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+dl.ro>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 0;border-top:1px solid var(--line);min-width:0}
+dl.ro dt{font-size:13px;color:var(--muted)}
+dl.ro dd{font:500 14px var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+@media (min-width:640px){dl.ro{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font:600 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid var(--line);font:500 14px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.r,.tbl th.r{text-align:right}
+.lv-0{color:var(--ok)}.lv-1{color:var(--warn)}.lv-2{color:var(--bad)}
+.use{font:600 12px var(--sans);padding:6px 10px;border-radius:5px;border:1px solid var(--accent);color:var(--accent);background:transparent;cursor:pointer}
+.use:hover{background:var(--accent-soft)}
+details.f summary{cursor:pointer;font:600 11.5px var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+details.f pre{font:400 13px/1.7 var(--mono);color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px}
+.note{font-size:12.5px;color:var(--muted)}
+.ex{font:600 10.5px var(--mono);letter-spacing:.06em;color:var(--muted);border:1px dashed var(--line);border-radius:4px;padding:2px 6px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+
+/* ===== Tampilan lanjutan ===== */
+:root{
+  --cyan:#17B3D6; --shadow:0 1px 2px rgba(11,37,69,.06),0 8px 24px -12px rgba(11,37,69,.18);
+  --grid:rgba(29,95,208,.07); --kpi-bg:#FFFFFF;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--cyan:#4FD1EE;--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -12px rgba(0,0,0,.6);--grid:rgba(111,168,255,.09);--kpi-bg:#0F1D31}}
+:root[data-theme="dark"]{--cyan:#4FD1EE;--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -12px rgba(0,0,0,.6);--grid:rgba(111,168,255,.09);--kpi-bg:#0F1D31}
+
+body{font-family:var(--sans)}
+.hdr{position:relative;overflow:hidden;padding-bottom:64px;
+  background:
+    radial-gradient(900px 260px at 85% -20%,rgba(23,179,214,.28),transparent 60%),
+    linear-gradient(rgba(157,180,209,.08) 1px,transparent 1px) 0 0/28px 28px,
+    linear-gradient(90deg,rgba(157,180,209,.08) 1px,transparent 1px) 0 0/28px 28px,
+    linear-gradient(135deg,#0B2545 0%,#0E3A73 100%);}
+.hdr-in{display:flex;flex-direction:column;gap:14px;position:relative}
+@media(min-width:760px){.hdr-in{flex-direction:row;align-items:center;justify-content:space-between}}
+.logo{display:grid;place-items:center;width:62px;height:62px;border-radius:14px;color:#BFE9F5;flex:none;
+  background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.04));border:1px solid rgba(191,233,245,.3)}
+.eyebrow{font:600 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
+.hdr h1{font-size:clamp(22px,4.6vw,32px);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:4px;text-wrap:balance;color:#fff}
+.hdr .sub{color:#B9CCE5;font-size:14px;margin-top:6px}
+.chip{background:rgba(255,255,255,.06);border-color:rgba(185,204,229,.3);color:#DCE8F7}
+
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:-46px;position:relative;z-index:2}
+@media(min-width:760px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
+.kpi{background:var(--kpi-bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:2px;min-width:0;transition:background .2s,border-color .2s}
+.k-l{font:600 11px var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.k-v{font:600 clamp(24px,5.6vw,36px)/1.1 var(--mono);letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.k-u{font:500 12.5px var(--mono);color:var(--muted)}
+.kpi.lv0{background:var(--ok-bg);border-color:var(--ok-solid)}
+.kpi.lv0 .k-v{color:var(--ok)}
+.kpi.lv1{background:var(--warn-bg);border-color:var(--warn-solid)}
+.kpi.lv1 .k-v{color:var(--warn)}
+.kpi.lv2{background:var(--bad-bg);border-color:var(--bad-solid)}
+.kpi.lv2 .k-v{color:var(--bad)}
+
+.card{border-radius:14px;box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;gap:8px;color:var(--fg)}
+.card-h::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--cyan);flex:none}
+.seg{padding:4px;border-radius:12px;box-shadow:var(--shadow);background:var(--surface)}
+.seg button{border-radius:9px;padding:10px 18px;transition:background .15s,color .15s}
+.seg button[aria-selected="false"]:hover{background:var(--surface2);color:var(--fg)}
+.seg button[aria-selected="true"]{box-shadow:0 4px 14px -4px var(--accent)}
+.fld{border-radius:10px;transition:border-color .15s,box-shadow .15s}
+.sel{border-radius:10px}
+.prow{padding:12px;border-radius:12px;border:1px solid transparent;transition:background .15s,border-color .15s}
+.prow.is-in{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.prow.is-in .fld{background:var(--surface);border-color:var(--accent)}
+.prow.is-out{background:var(--surface2)}
+.prow.is-out .fld{border-color:var(--line)}
+.role{border-radius:999px;padding:3px 9px}
+.btn{border-radius:9px}
+.btn:hover{border-color:var(--accent)}
+.stat{border-radius:12px}
+.stat .sym{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--surface);font-size:15px;padding:0;flex:none}
+.track{height:12px;border-radius:6px}
+.mark{height:22px;top:-5px;border-radius:3px}
+.svgwrap{border-radius:12px;border:1px solid var(--line);background:
+  linear-gradient(var(--grid) 1px,transparent 1px) 0 0/20px 20px,
+  linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/20px 20px,var(--surface2);padding:6px}
+.svgwrap .sec{stroke-width:6}
+.svgwrap .pulse{fill:none;stroke:var(--cyan);stroke-width:1.5;transform-box:fill-box;transform-origin:center;animation:pulse 2.6s ease-out infinite}
+.svgwrap .pulse.p2{animation-delay:1.3s}
+@keyframes pulse{0%{transform:scale(1);opacity:.9}100%{transform:scale(7);opacity:0}}
+dl.ro>div{border-top:1px dashed var(--line)}
+dl.ro dd{font-weight:600}
+.tbl tbody tr:hover td{background:var(--surface2)}
+.use{border-radius:999px;padding:6px 12px}
+details.f summary{list-style:none;display:flex;align-items:center;gap:8px}
+details.f summary::before{content:"▸";transition:transform .15s}
+details.f[open] summary::before{transform:rotate(90deg)}
+.ex{border-radius:999px}
+@media(prefers-reduced-motion:reduce){.svgwrap .pulse{animation:none;opacity:0}}
+
+[hidden]{display:none!important}
+dl.ro dd{white-space:nowrap}
+dl.ro dt{min-width:0}
+@media(min-width:1024px){.grid.grid-cols-1{align-items:start}}
+@media(max-width:520px){
+  #row-dim .flex.gap-2{flex-wrap:wrap}
+  #dim-circ,#dim-rect{flex:1 1 100%}
+  #un-L{flex:1 1 100%}
+  .tbl th,.tbl td{padding:8px 6px;font-size:13px}
+  .prow{padding:10px}
+}
+
+.snd{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-top:12px;border-top:1px dashed var(--line)}
+.snd-btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:var(--accent-fg);border-color:var(--accent);padding:10px 16px}
+.snd-btn:hover{background:var(--accent);filter:brightness(1.08)}
+.snd-btn[aria-pressed="true"]{background:var(--surface);color:var(--accent);border-color:var(--accent)}
+.snd-vol{display:flex;align-items:center;gap:8px}
+.snd-vol input{width:120px;accent-color:var(--accent)}
+.snd-note{flex:1 1 100%}
+
+/* ===== Mode gambar ===== */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#f-up:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}
+.btn.up{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);padding:9px 14px;display:inline-block}
+.btn.up:hover{filter:brightness(1.08);background:var(--accent)}
+.btn.sq{width:38px;padding:8px 0;text-align:center;font-weight:700}
+.vnav{display:inline-flex;gap:4px;margin-top:16px;padding:4px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(185,204,229,.25)}
+.vnav button{padding:9px 16px;border-radius:9px;font:600 14px var(--sans);color:#C9D9EE;cursor:pointer}
+.vnav button[aria-selected="true"]{background:#fff;color:#0B2545}
+.vnav button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.hdr{padding-bottom:64px}
+.hdr.compact{padding-bottom:24px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tool{font:600 13px var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.tool:hover{border-color:var(--accent)}
+.tool[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.tool:focus-visible,.vnav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sep{width:1px;height:24px;background:var(--line);margin:0 2px}
+.status{font-size:13.5px;color:var(--fg);background:var(--accent-soft);border-radius:8px;padding:8px 12px}
+.askbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13.5px;background:var(--bad-bg);color:var(--bad);border-radius:8px;padding:8px 12px}
+.warnchip{border-style:solid;border-color:var(--warn-solid);color:var(--warn);background:var(--warn-bg)}
+.cv-card{overflow:hidden}
+#cv-wrap{width:100%;height:clamp(340px,62vh,620px);background:var(--surface2)}
+#cv{display:block;touch-action:none;outline:none}
+#cv:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.scale-form{display:flex;flex-direction:column;gap:6px;padding:12px 16px;border-top:1px solid var(--line);background:var(--surface)}
+.lp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:760px){.lp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.chk{display:flex;align-items:center;gap:8px;font-size:13.5px;min-height:38px}
+.chk input,.segtbl input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
+.mini{height:34px;width:76px;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);padding:0 8px;text-align:right;font:500 13.5px var(--mono);font-variant-numeric:tabular-nums}
+.mini:focus-visible,.sel.xs:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.sel.xs{height:34px;font-size:13px;padding:0 6px}
+.segtbl td{padding:8px 8px;vertical-align:middle}
+.segtbl td.r,.segtbl th.r{text-align:right}
+.segtbl td.c,.segtbl th.c{text-align:center}
+.segtbl td.c-n{font-weight:700;color:var(--muted)}
+.segtbl td.empty{white-space:normal;font:400 14px var(--sans);color:var(--muted);text-align:center;padding:22px 10px}
+.segtbl tr.is-sel td{background:var(--accent-soft)}
+.segtbl tbody tr{cursor:pointer}
+.sz{display:flex;align-items:center;gap:6px}
+.acts{display:flex;gap:6px}
+.use.del{border-color:var(--line);color:var(--muted)}
+.use.del:hover{border-color:var(--bad-solid);color:var(--bad);background:var(--bad-bg)}
+dl.ro dd.big{font-size:18px;font-weight:700}
+.dr-top{margin-top:-14px;position:relative;z-index:2}
+.lp-grid .fld{flex:none}
+.acts{white-space:nowrap}
+@media(max-width:520px){.sep{display:none}}
+
+/* ===== Lembar rekap ===== */
+.vnav{flex-wrap:wrap}
+.rk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rk-grid .fld{flex:none}
+.rk-wide{grid-column:1/-1}
+@media(min-width:900px){.rk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.rk-wide{grid-column:1/-1}}
+.rooms{display:flex;flex-direction:column;gap:8px}
+.room{display:grid;grid-template-columns:minmax(0,1fr) 96px auto;gap:8px;align-items:center}
+.inp{height:38px;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);padding:0 10px;font:500 14px var(--sans)}
+.inp:focus-visible,.mini:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.rk-sub{font:600 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.rktbl td.c-n{font-weight:700;font-family:var(--mono)}
+.rktbl td.nowrap{white-space:nowrap}
+.rktbl td{padding:9px 10px}
+.rktbl td.r,.rktbl th.r{text-align:right}
+.lp-grid .fld,.rk-grid .fld{flex:none}
+@media(max-width:520px){.rktbl th,.rktbl td{padding:8px 5px;font-size:12.5px}.rktbl th{letter-spacing:0}.rktbl .mini{width:52px;padding:0 6px}.rktbl .use{padding:5px 8px}}
+</style>
+
+<header class="hdr">
+  <div class="gut wrap hdr-in">
+    <div class="flex items-center gap-4 min-w-0">
+      <div class="logo" aria-hidden="true">
+        <svg width="46" height="46" viewBox="0 0 46 46"><rect x="2" y="11" width="42" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 23h17m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 11v24" stroke="currentColor" stroke-width="2" opacity=".6"/></svg>
+      </div>
+      <div class="min-w-0">
+        <p class="eyebrow">Kalkulator HVAC</p>
+        <h1>Duct Calculator by Rzaphlvi</h1>
+        <p class="sub">Isi dua parameter, sisanya dihitung langsung.</p>
+      </div>
+    </div>
+    <div class="chips" aria-label="Konstanta fluida">
+      <span class="chip">ρ 1.2 kg/m³</span><span class="chip">ν 1.51×10⁻⁵ m²/s</span><span class="chip">udara 20 °C</span>
+    </div>
+  </div>
+  <div class="gut wrap">
+    <div class="vnav" role="tablist" aria-label="Mode aplikasi">
+      <button id="nav-calc" role="tab" type="button" aria-selected="true">Kalkulator</button>
+      <button id="nav-draw" role="tab" type="button" aria-selected="false">Gambar duct</button>
+      <button id="nav-rekap" role="tab" type="button" aria-selected="false">Lembar rekap</button>
+    </div>
+  </div>
+</header>
+
+<main class="gut wrap flex flex-col gap-4 pb-6">
+<div id="view-calc" class="flex flex-col gap-4">
+
+  <section class="kpis" aria-label="Hasil utama" aria-live="polite">
+    <div class="kpi" id="k-Q"><span class="k-l">Debit udara</span><b class="k-v" id="k-Qv">–</b><span class="k-u" id="k-Qu"></span></div>
+    <div class="kpi" id="k-v"><span class="k-l">Kecepatan</span><b class="k-v" id="k-vv">–</b><span class="k-u" id="k-vu"></span></div>
+    <div class="kpi" id="k-dP"><span class="k-l">Rugi tekan ΔP/L</span><b class="k-v" id="k-dPv">–</b><span class="k-u" id="k-dPu"></span></div>
+    <div class="kpi" id="k-D"><span class="k-l" id="k-Dl">Diameter</span><b class="k-v" id="k-Dv">–</b><span class="k-u" id="k-Du"></span></div>
+  </section>
+
+  <section class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+    <div class="seg" role="tablist" aria-label="Jenis duct">
+      <button id="tab-circ" role="tab" type="button" aria-selected="true">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" stroke-width="2"/></svg>Duct bulat
+      </button>
+      <button id="tab-rect" role="tab" type="button" aria-selected="false">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>Duct persegi
+      </button>
+    </div>
+    <div class="flex flex-wrap items-end gap-3">
+      <div class="flex flex-col gap-1">
+        <label class="lbl" for="mat">Material (kekasaran ε)</label>
+        <select id="mat" class="sel sm"></select>
+      </div>
+      <div class="flex flex-col gap-1" id="epsbox" hidden>
+        <label class="lbl" for="eps-custom">ε khusus</label>
+        <div class="fld sm" style="max-width:150px"><input id="eps-custom" type="text" inputmode="decimal" autocomplete="off" value="0.15"><span class="pfx" style="padding:0 10px 0 0">mm</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+
+    <section class="card p-4 flex flex-col gap-4" aria-labelledby="h-param">
+      <div class="flex items-center justify-between gap-2">
+        <h2 id="h-param" class="card-h">Parameter</h2>
+        <div class="flex items-center gap-2"><span class="ex">CONTOH AWAL</span><button id="btn-reset" class="btn" type="button">Reset</button></div>
+      </div>
+      <p class="hint">Isi dua parameter apa saja. Dua lainnya dihitung otomatis. Mengetik di kolom hasil menjadikannya input, dan input terlama berganti menjadi hasil.</p>
+
+      <div class="prow" id="row-Q">
+        <div class="flex items-center justify-between mb-1"><label class="lbl" for="in-Q">Debit udara</label><button type="button" class="role" id="role-Q"></button></div>
+        <div class="flex gap-2"><div class="fld"><span class="pfx">Q</span><input id="in-Q" type="text" inputmode="decimal" autocomplete="off"></div>
+          <select id="un-Q" class="sel" aria-label="Satuan debit"></select></div>
+      </div>
+
+      <div class="prow" id="row-v">
+        <div class="flex items-center justify-between mb-1"><label class="lbl" for="in-v">Kecepatan udara</label><button type="button" class="role" id="role-v"></button></div>
+        <div class="flex gap-2"><div class="fld"><span class="pfx">v</span><input id="in-v" type="text" inputmode="decimal" autocomplete="off"></div>
+          <select id="un-v" class="sel" aria-label="Satuan kecepatan"></select></div>
+      </div>
+
+      <div class="prow" id="row-dP">
+        <div class="flex items-center justify-between mb-1"><label class="lbl" for="in-dP">Rugi tekan per meter</label><button type="button" class="role" id="role-dP"></button></div>
+        <div class="flex gap-2"><div class="fld"><span class="pfx">ΔP/L</span><input id="in-dP" type="text" inputmode="decimal" autocomplete="off"></div>
+          <select id="un-dP" class="sel" aria-label="Satuan rugi tekan"></select></div>
+      </div>
+
+      <div class="prow" id="row-dim">
+        <div class="flex items-center justify-between mb-1"><span class="lbl" id="lbl-dim">Diameter duct</span><button type="button" class="role" id="role-dim"></button></div>
+        <div class="flex gap-2">
+          <div id="dim-circ" class="flex flex-1 min-w-0"><div class="fld"><span class="pfx">Ø D</span><input id="in-D" type="text" inputmode="decimal" autocomplete="off" aria-labelledby="lbl-dim"></div></div>
+          <div id="dim-rect" class="flex flex-1 min-w-0 gap-2" hidden>
+            <div class="fld"><span class="pfx">W</span><input id="in-W" type="text" inputmode="decimal" autocomplete="off" aria-label="Lebar W"></div>
+            <div class="fld"><span class="pfx">H</span><input id="in-H" type="text" inputmode="decimal" autocomplete="off" aria-label="Tinggi H"></div>
+          </div>
+          <select id="un-L" class="sel" aria-label="Satuan dimensi"></select>
+        </div>
+      </div>
+
+      <div id="row-con" class="flex flex-col gap-1" hidden>
+        <span class="lbl">Bentuk duct yang dicari</span>
+        <div class="flex gap-2">
+          <select id="con-mode" class="sel" aria-label="Batasan bentuk">
+            <option value="ar">Rasio aspek W:H</option>
+            <option value="H">Tinggi H tetap</option>
+            <option value="W">Lebar W tetap</option>
+          </select>
+          <div class="fld"><span class="pfx" id="con-pfx">W:H</span><input id="con-val" type="text" inputmode="decimal" autocomplete="off" aria-label="Nilai batasan"></div>
+        </div>
+        <p class="note">Satu debit dan satu ΔP/L cocok untuk banyak ukuran persegi, jadi tentukan satu batasan.</p>
+      </div>
+    </section>
+
+    <div class="flex flex-col gap-4 min-w-0">
+
+      <section class="card p-4 flex flex-col gap-4" aria-labelledby="h-stat" aria-live="polite">
+        <h2 id="h-stat" class="card-h">Status desain</h2>
+        <div id="stat" class="stat lv9"></div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="gauge"><div class="top"><span>Kecepatan udara</span><b id="gv-val"></b></div><div class="track tv"><i class="mark" id="gv-mark"></i></div><div class="ticks" id="gv-ticks"></div></div>
+          <div class="gauge"><div class="top"><span>Rugi tekan ΔP/L</span><b id="gp-val"></b></div><div class="track tp"><i class="mark" id="gp-mark"></i></div><div class="ticks" id="gp-ticks"></div></div>
+        </div>
+        <p class="note" id="legend"></p>
+      </section>
+
+      <section class="card p-4 flex flex-col gap-3" aria-labelledby="h-vis">
+        <h2 id="h-vis" class="card-h">Penampang duct</h2>
+        <div class="svgwrap" id="svgwrap"></div>
+        <p class="note">Gambar berskala sesuai dimensi. Lambang ⊙ berarti aliran udara menuju pembaca.</p>
+        <div class="snd">
+          <button id="btn-snd" class="btn snd-btn" type="button" aria-pressed="false"><span id="snd-ico" aria-hidden="true">▶</span> <span id="snd-txt">Dengarkan aliran udara</span></button>
+          <div class="snd-vol"><label class="lbl" for="snd-tone">Karakter</label>
+            <select id="snd-tone" class="sel sm" aria-label="Karakter suara"><option value="halus">Halus</option><option value="natural" selected>Natural</option><option value="tajam">Tajam</option></select></div>
+          <div class="snd-vol"><label class="lbl" for="snd-vol">Volume</label><input id="snd-vol" type="range" min="0" max="100" value="70"></div>
+          <p class="note snd-note" id="snd-note" aria-live="polite">Simulasi suara dari kecepatan hasil hitung. Bukan pengukuran dB atau NC.</p>
+        </div>
+      </section>
+
+      <section class="card p-4 flex flex-col gap-2" aria-labelledby="h-ro">
+        <div class="flex items-center justify-between gap-2"><h2 id="h-ro" class="card-h">Hasil lengkap</h2><button id="btn-copy" class="btn" type="button">Salin ringkasan</button></div>
+        <dl class="ro" id="ro"></dl>
+      </section>
+    </div>
+  </div>
+
+  <section class="card p-4 flex flex-col gap-3" aria-labelledby="h-eq">
+    <div>
+      <h2 id="h-eq" class="card-h">Ukuran persegi ekuivalen</h2>
+      <p class="note" id="eq-note" style="margin-top:6px"></p>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="tbl">
+        <thead><tr><th>Rasio W:H</th><th>Ukuran W × H</th><th class="r">v aktual</th><th class="r">ΔP/L</th><th></th></tr></thead>
+        <tbody id="eqbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card p-4">
+    <details class="f">
+      <summary>Dasar perhitungan</summary>
+      <pre>Darcy–Weisbach   ΔP/L = f · (1/D) · (ρ v² / 2)          [Pa/m]
+Colebrook–White  1/√f = −2 log₁₀( ε/(3.7 D) + 2.51/(Re √f) )   (iterasi)
+Reynolds         Re = v D / ν
+Laminar          Re &lt; 2300: f = 64/Re. Antara 2300 dan 4000 diinterpolasi.
+Huebscher        De = 1.30 · (W·H)^0.625 / (W+H)^0.25
+Luas             A = π D²/4 (bulat),  A = W·H (persegi)
+Tekanan dinamis  Pv = ρ v² / 2
+
+Konstanta: ρ = 1.2 kg/m³, ν = 1.51×10⁻⁵ m²/s (udara 20 °C).
+Duct persegi: gesekan dihitung dari diameter ekuivalen De dengan debit Q yang sama.
+Kecepatan yang ditampilkan adalah kecepatan aktual Q/(W·H). Re dihitung pada duct bulat ekuivalen.
+Satuan: 1 in.wg = 249.089 Pa, 1 CFM = 0.4719 L/s, 1 fpm = 0.00508 m/s.
+Ambang indikator: hijau v ≤ 6 m/s dan ΔP/L ≤ 1.0 Pa/m, kuning sampai 8 m/s atau 1.5 Pa/m, merah di atasnya.</pre>
+    </details>
+  </section>
+</div>
+
+<div id="view-draw" class="flex flex-col gap-4" hidden>
+
+  <section class="card p-4 flex flex-col gap-3 dr-top" aria-labelledby="h-draw">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 id="h-draw" class="card-h">Gambar jalur duct</h2>
+      <span id="dr-scale" class="ex">Kertas kotak, 1 kotak kecil = 1 m</span>
+    </div>
+    <p class="hint">Unggah sketsa atau PDF denah sebagai latar, atur skala dengan dua titik yang jaraknya Anda ketahui, lalu klik untuk menggambar tiap ruas duct. Atau gambar langsung di kertas kotak. Contoh jalur di bawah bisa Anda hapus.</p>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <input id="f-up" class="sr" type="file" accept="image/*,application/pdf">
+      <label class="btn up" for="f-up">Unggah gambar atau PDF</label>
+      <span id="pdfbox" class="flex items-center gap-2" hidden><label class="lbl" for="pdf-page">Halaman</label><input id="pdf-page" class="mini" type="number" min="1" value="1" style="width:64px"><span class="note">dari <span id="pdf-n">1</span></span></span>
+      <button id="btn-clearbg" class="btn" type="button" hidden>Hapus latar</button>
+      <span class="note" id="up-msg" aria-live="polite"></span>
+    </div>
+
+    <div class="tools" role="toolbar" aria-label="Alat gambar">
+      <button id="t-pan" class="tool" type="button" aria-pressed="true">Pilih / geser</button>
+      <button id="t-scale" class="tool" type="button" aria-pressed="false">Skala</button>
+      <button id="t-duct" class="tool" type="button" aria-pressed="false">Gambar duct</button>
+      <button id="t-del" class="tool" type="button" aria-pressed="false">Hapus</button>
+      <span class="sep"></span>
+      <button id="btn-finish" class="btn" type="button" hidden>Selesai</button>
+      <button id="btn-undo" class="btn" type="button">Urungkan</button>
+      <button id="btn-clear" class="btn" type="button">Kosongkan</button>
+      <span class="sep"></span>
+      <button id="z-out" class="btn sq" type="button" aria-label="Perkecil">−</button>
+      <button id="z-fit" class="btn" type="button">Pas layar</button>
+      <button id="z-in" class="btn sq" type="button" aria-label="Perbesar">+</button>
+    </div>
+    <div id="clear-ask" class="askbar" hidden>
+      <span>Hapus semua ruas duct?</span>
+      <button id="clear-yes" class="btn" type="button">Ya, hapus</button><button id="clear-no" class="btn" type="button">Batal</button>
+    </div>
+    <p class="status" id="dr-status" aria-live="polite"></p>
+  </section>
+
+  <section class="card cv-card" aria-label="Kanvas gambar">
+    <div id="cv-wrap"><canvas id="cv" tabindex="0" aria-label="Kanvas gambar jalur duct"></canvas></div>
+    <div id="scale-form" class="scale-form" hidden>
+      <label class="lbl" for="sc-len">Panjang sebenarnya antara dua titik</label>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="fld sm" style="max-width:140px"><input id="sc-len" type="text" inputmode="decimal" autocomplete="off" value="10"></div>
+        <select id="sc-unit" class="sel sm" aria-label="Satuan panjang"><option value="m">m</option><option value="mm">mm</option><option value="ft">ft</option></select>
+        <button id="sc-ok" class="btn" type="button">Terapkan</button><button id="sc-cancel" class="btn" type="button">Batal</button>
+        <span class="note" id="sc-err" role="alert"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card p-4 flex flex-col gap-3" aria-labelledby="h-lp">
+    <h2 id="h-lp" class="card-h">Aturan perhitungan</h2>
+    <div class="lp-grid">
+      <div class="flex flex-col gap-1"><label class="lbl" for="lp-unit">Satuan debit</label>
+        <select id="lp-unit" class="sel sm"><option value="L/s">L/s</option><option value="m³/h">m³/h</option><option value="CFM">CFM</option></select></div>
+      <div class="flex flex-col gap-1"><label class="lbl" for="lp-vt">Kecepatan target (m/s)</label>
+        <div class="fld sm"><input id="lp-vt" type="text" inputmode="decimal" autocomplete="off" value="5"></div></div>
+      <div class="flex flex-col gap-1"><label class="lbl" for="lp-shape">Bentuk untuk ruas baru</label>
+        <select id="lp-shape" class="sel sm"><option value="circ">Bulat</option><option value="rect">Persegi</option></select></div>
+      <div class="flex flex-col gap-1"><label class="lbl" for="lp-ar">Rasio W:H persegi otomatis</label>
+        <div class="fld sm"><input id="lp-ar" type="text" inputmode="decimal" autocomplete="off" value="2"></div></div>
+      <div class="flex flex-col gap-1"><label class="lbl" for="lp-fit">Tambahan fitting (%)</label>
+        <div class="fld sm"><input id="lp-fit" type="text" inputmode="decimal" autocomplete="off" value="0"></div></div>
+      <div class="flex items-end"><label class="chk"><input id="lp-ortho" type="checkbox" checked> Kunci lurus horizontal/vertikal</label></div>
+    </div>
+    <p class="note">Mode Otomatis memilih ukuran standar terkecil (bulat 80 sampai 2000 mm, persegi kelipatan 50 mm) yang tidak melewati kecepatan target. Material mengikuti pilihan di tab Kalkulator.</p>
+  </section>
+
+  <section class="card p-4 flex flex-col gap-3" aria-labelledby="h-seg">
+    <div class="flex flex-wrap items-center justify-between gap-2"><h2 id="h-seg" class="card-h">Ruas duct</h2><button id="btn-copytab" class="btn" type="button">Salin tabel</button></div>
+    <div class="overflow-x-auto">
+      <table class="tbl segtbl">
+        <thead><tr><th>#</th><th class="r">Panjang (m)</th><th>Debit</th><th>Bentuk</th><th>Ukuran</th><th>Hasil</th><th class="r">v</th><th class="r">ΔP/L</th><th class="r">ΔP ruas</th><th class="c">Hitung</th><th></th></tr></thead>
+        <tbody id="segbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card p-4 flex flex-col gap-2" aria-labelledby="h-tot">
+    <h2 id="h-tot" class="card-h">Total jalur</h2>
+    <dl class="ro">
+      <div><dt>Ruas dihitung</dt><dd id="t-n">0</dd></div>
+      <div><dt>Panjang total</dt><dd id="t-L">–</dd></div>
+      <div><dt>Kecepatan tertinggi</dt><dd id="t-v">–</dd></div>
+      <div><dt>Rugi gesekan</dt><dd id="t-fr">–</dd></div>
+      <div><dt id="t-fitl">Tambahan fitting</dt><dd id="t-fit">–</dd></div>
+      <div><dt>Total ΔP</dt><dd id="t-tot" class="big">–</dd></div>
+    </dl>
+    <p class="note">Hanya rugi gesekan lurus ditambah persentase fitting yang Anda isi. Elbow, transisi, damper, dan terminal belum dihitung satu per satu. Hilangkan centang pada ruas yang bukan bagian jalur kritis, lalu bandingkan totalnya.</p>
+  </section>
+</div>
+
+<div id="view-rekap" class="flex flex-col gap-4" hidden>
+
+  <section class="card p-4 flex flex-col gap-3 dr-top" aria-labelledby="h-rk">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 id="h-rk" class="card-h">Lembar rekap SAD/RAG</h2>
+      <div class="flex items-center gap-2"><span id="rk-ex" class="ex">CONTOH AWAL</span><button id="rk-reset" class="btn" type="button">Reset</button></div>
+    </div>
+    <p class="hint">Isi kapasitas, ruangan yang dilayani, dan jumlah outlet. Debit tiap ruas duct dibagi rata ke outlet, dimensinya dipilih dari kecepatan target, lalu v dan f dihitung dengan rumus yang sama seperti tab Kalkulator.</p>
+    <div class="rk-grid">
+      <div class="flex flex-col gap-1 rk-wide"><label class="lbl" for="rk-uraian">Uraian</label><div class="fld sm"><input id="rk-uraian" type="text" autocomplete="off" style="text-align:left"></div></div>
+      <div class="flex flex-col gap-1"><label class="lbl" for="rk-cap">Kapasitas supply (CMH)</label><div class="fld sm"><input id="rk-cap" type="text" inputmode="decimal" autocomplete="off"></div></div>
+      <div class="flex flex-col gap-1"><label class="lbl" for="rk-ret">Debit return (% dari supply)</label><div class="fld sm"><input id="rk-ret" type="text" inputmode="decimal" autocomplete="off"></div></div>
+      <div class="flex flex-col gap-1"><label class="lbl" for="rk-nS">Jumlah outlet supply (SAD)</label><div class="fld sm"><input id="rk-nS" type="text" inputmode="numeric" autocomplete="off"></div></div>
+      <div class="flex flex-col gap-1"><label class="lbl" for="rk-nR">Jumlah outlet return (RAG)</label><div class="fld sm"><input id="rk-nR" type="text" inputmode="numeric" autocomplete="off"></div></div>
+    </div>
+  </section>
+
+  <section class="card p-4 flex flex-col gap-3" aria-labelledby="h-rm">
+    <div class="flex flex-wrap items-center justify-between gap-2"><h2 id="h-rm" class="card-h">Ruangan dan luas</h2><button id="rk-addroom" class="btn" type="button">Tambah ruangan</button></div>
+    <div id="rk-rooms" class="rooms"></div>
+    <dl class="ro" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+      <div><dt>Total luas</dt><dd id="rk-total">0 m²</dd></div>
+      <div><dt>Debit per luas</dt><dd id="rk-per" style="text-align:right;font-size:13px">–</dd></div>
+    </dl>
+  </section>
+
+  <section class="card p-4 flex flex-col gap-3" aria-labelledby="h-ru">
+    <h2 id="h-ru" class="card-h">Aturan ukuran</h2>
+    <div class="lp-grid">
+      <div class="flex flex-col gap-1"><label class="lbl" for="rk-shape">Bentuk duct</label>
+        <select id="rk-shape" class="sel sm"><option value="rect">Persegi (P×L)</option><option value="circ">Bulat (Ø)</option></select></div>
+      <div class="flex flex-col gap-1" id="rk-ar-box"><label class="lbl" for="rk-ar">Rasio W:H yang dicari</label><div class="fld sm"><input id="rk-ar" type="text" inputmode="decimal" autocomplete="off"></div></div>
+      <div class="flex flex-col gap-1" id="rk-hmax-box"><label class="lbl" for="rk-hmax">Tinggi duct maksimum (mm)</label><div class="fld sm"><input id="rk-hmax" type="text" inputmode="decimal" autocomplete="off"></div></div>
+      <div class="flex flex-col gap-1"><label class="lbl" for="rk-slot">Tinggi slot outlet (mm)</label><div class="fld sm"><input id="rk-slot" type="text" inputmode="decimal" autocomplete="off"></div></div>
+      <div class="flex flex-col gap-1"><label class="lbl" for="rk-vout">Kecepatan outlet target (m/s)</label><div class="fld sm"><input id="rk-vout" type="text" inputmode="decimal" autocomplete="off"></div></div>
+    </div>
+    <p class="note">Dimensi dibulatkan ke atas kelipatan 50 mm, jadi kecepatan hasil tidak melewati target. Material duct mengikuti pilihan di tab Kalkulator. Nilai f pada baris outlet dihitung seperti duct persegi dengan penampang yang sama.</p>
+  </section>
+
+  <section class="card p-4 flex flex-col gap-4" aria-labelledby="h-rt">
+    <div class="flex flex-wrap items-center justify-between gap-2"><h2 id="h-rt" class="card-h">Rekap dimensi</h2><button id="rk-copy" class="btn" type="button">Salin untuk Excel</button></div>
+    <div>
+      <h3 class="rk-sub">Supply</h3>
+      <div class="overflow-x-auto"><table class="tbl rktbl"><thead><tr><th>SAD</th><th class="r">CMH</th><th>Dimensi (P×L)</th><th class="r">V (m/s)</th><th class="r">f (Pa/m)</th><th>Target v</th><th></th></tr></thead><tbody id="rk-body-S"></tbody></table></div>
+    </div>
+    <div>
+      <h3 class="rk-sub">Return</h3>
+      <div class="overflow-x-auto"><table class="tbl rktbl"><thead><tr><th>RAG</th><th class="r">CMH</th><th>Dimensi (P×L)</th><th class="r">V (m/s)</th><th class="r">f (Pa/m)</th><th>Target v</th><th></th></tr></thead><tbody id="rk-body-R"></tbody></table></div>
+    </div>
+    <p class="note">Warna kecepatan dan f mengikuti indikator di tab Kalkulator (hijau, kuning, merah). Ubah kolom Target v untuk mengganti ukuran tiap ruas, atau klik Kalkulator untuk memeriksa satu ruas lebih rinci.</p>
+  </section>
+</div>
+</main>
+
+<script>
+(function(){
+'use strict';
+/* ===== HVAC core: Darcy-Weisbach + Colebrook-White + Huebscher ===== */
+const RHO = 1.2;        // kg/m3 pada 20 C
+const NU = 1.51e-5;     // m2/s pada 20 C
+const UNITS = {
+  Q:  { 'L/s': 0.001, 'm³/h': 1 / 3600, 'CFM': 0.000471947443 },   // ke m3/s
+  v:  { 'm/s': 1, 'fpm': 0.00508 },                                // ke m/s
+  dP: { 'Pa/m': 1, 'in.wg/100ft': 249.089 / 30.48 },               // ke Pa/m
+  L:  { 'mm': 0.001, 'in': 0.0254 }                                // ke m
+};
+
+function colebrook(Re, rr) {
+  let f = 0.25 / Math.pow(Math.log10(rr / 3.7 + 5.74 / Math.pow(Re, 0.9)), 2); // tebakan Swamee-Jain
+  for (let i = 0; i < 60; i++) {
+    const t = -2 * Math.log10(rr / 3.7 + 2.51 / (Re * Math.sqrt(f)));
+    const fn = 1 / (t * t);
+    if (Math.abs(fn - f) < 1e-13) return fn;
+    f = fn;
+  }
+  return f;
+}
+
+function frictionFactor(Re, rr) {
+  if (Re < 2300) return 64 / Re;
+  if (Re < 4000) {
+    const fl = 64 / 2300, ft = colebrook(4000, rr);
+    return fl + (ft - fl) * (Re - 2300) / 1700;
+  }
+  return colebrook(Re, rr);
+}
+
+function huebscher(W, H) {
+  return 1.30 * Math.pow(W * H, 0.625) / Math.pow(W + H, 0.25);
+}
+
+// geom: {type:'circ', D} | {type:'rect', W, H}  (meter);  Q (m3/s);  eps (m)
+function evaluate(geom, Q, eps) {
+  let A, De, Dh;
+  if (geom.type === 'circ') {
+    A = Math.PI * geom.D * geom.D / 4; De = geom.D; Dh = geom.D;
+  } else {
+    A = geom.W * geom.H; De = huebscher(geom.W, geom.H);
+    Dh = 2 * geom.W * geom.H / (geom.W + geom.H);
+  }
+  const v = Q / A;                              // kecepatan aktual pada penampang
+  const vE = 4 * Q / (Math.PI * De * De);       // kecepatan pada duct bulat ekuivalen
+  const Re = vE * De / NU;
+  const f = frictionFactor(Re, eps / De);
+  const dP = f / De * RHO * vE * vE / 2;        // Pa/m
+  const regime = Re < 2300 ? 'Laminar' : Re < 4000 ? 'Transisi' : 'Turbulen';
+  return { A, v, De, Dh, vE, Re, f, dP, Pv: RHO * v * v / 2, rr: eps / De, regime };
+}
+
+function findRoots(g, lo, hi, n) {
+  n = n || 260;
+  const roots = [];
+  let xa = lo, ga = g(xa);
+  for (let i = 1; i <= n; i++) {
+    const xb = lo * Math.pow(hi / lo, i / n), gb = g(xb);
+    if (Number.isFinite(ga) && Number.isFinite(gb)) {
+      if (ga === 0) roots.push(xa);
+      else if (ga * gb < 0) {
+        let a = xa, b = xb, fa = ga;
+        for (let k = 0; k < 80; k++) {
+          const m = Math.sqrt(a * b), fm = g(m);
+          if (fa * fm <= 0) b = m; else { a = m; fa = fm; }
+        }
+        roots.push(Math.sqrt(a * b));
+      }
+    }
+    xa = xb; ga = gb;
+  }
+  return roots;
+}
+
+/* cfg: { shape:'circ'|'rect', vals:{Q,v,dP,D,W,H} (SI), inputs:[dua dari 'Q','v','dP','dim'],
+          eps, con:{mode:'ar'|'H'|'W', ar, fixed} } */
+function solve(cfg) {
+  const { shape, vals, inputs, eps, con } = cfg;
+  const pos = x => Number.isFinite(x) && x > 0;
+  const has = k => inputs.indexOf(k) >= 0;
+  const rect = shape === 'rect';
+
+  for (const k of inputs) {
+    if (k === 'dim') {
+      if (rect ? !(pos(vals.W) && pos(vals.H)) : !pos(vals.D))
+        return { ok: false, pending: true, msg: 'Masukkan dimensi dengan angka positif.' };
+    } else if (!pos(vals[k])) {
+      return { ok: false, pending: true, msg: 'Masukkan angka positif pada kolom input.' };
+    }
+  }
+  if (rect && !has('dim')) {
+    if (con.mode === 'ar' ? !pos(con.ar) : !pos(con.fixed))
+      return { ok: false, pending: true, msg: 'Lengkapi batasan bentuk duct (rasio atau sisi tetap).' };
+  }
+
+  const area = g => g.type === 'circ' ? Math.PI * g.D * g.D / 4 : g.W * g.H;
+  const dPof = (g, q) => evaluate(g, q, eps).dP;
+  const mk = x => {
+    if (!rect) return { type: 'circ', D: x };
+    if (con.mode === 'ar') return { type: 'rect', W: con.ar * x, H: x };
+    if (con.mode === 'H') return { type: 'rect', W: x, H: con.fixed };
+    return { type: 'rect', W: con.fixed, H: x };
+  };
+
+  let geom, Q;
+  if (has('dim')) {
+    geom = rect ? { type: 'rect', W: vals.W, H: vals.H } : { type: 'circ', D: vals.D };
+    if (has('Q')) Q = vals.Q;
+    else if (has('v')) Q = vals.v * area(geom);
+    else {
+      const r = findRoots(q => Math.log(dPof(geom, q) / vals.dP), 1e-6, 1e3);
+      if (!r.length) return { ok: false, msg: 'Debit hasil berada di luar rentang hitung untuk ukuran dan ΔP/L ini.' };
+      Q = r[0];
+    }
+  } else {
+    let g1;
+    if (has('Q') && has('v')) g1 = x => Math.log(vals.Q / area(mk(x)) / vals.v);
+    else if (has('Q') && has('dP')) g1 = x => Math.log(dPof(mk(x), vals.Q) / vals.dP);
+    else g1 = x => { const g = mk(x); return Math.log(dPof(g, vals.v * area(g)) / vals.dP); };
+    let roots = findRoots(g1, 0.02, 5);
+    if (!roots.length) return { ok: false, msg: 'Tidak ada ukuran duct pada rentang 20 mm sampai 5 m yang memenuhi kombinasi ini.' };
+    let x = roots[0];
+    if (rect && con.mode !== 'ar' && roots.length > 1) {
+      let best = Infinity;
+      for (const r of roots) { const g = mk(r), d = Math.abs(Math.log(g.W / g.H)); if (d < best) { best = d; x = r; } }
+    }
+    geom = mk(x);
+    Q = has('Q') ? vals.Q : vals.v * area(geom);
+  }
+  return Object.assign({ ok: true, Q, geom }, evaluate(geom, Q, eps));
+}
+
+function aspectToDims(De, a) {          // W/H = a, dari De Huebscher (rumus tertutup)
+  const H = De * Math.pow(a + 1, 0.25) / (1.30 * Math.pow(a, 0.625));
+  return { W: a * H, H };
+}
+
+if (typeof module !== 'undefined') module.exports = { RHO, NU, UNITS, colebrook, frictionFactor, huebscher, evaluate, findRoots, solve, aspectToDims };
+
+
+var $ = function(id){ return document.getElementById(id); };
+var MATERIALS = [
+  ['pvc','PVC / plastik halus',0.01],
+  ['alu','Aluminium / stainless',0.05],
+  ['galv','Baja galvanis, bawaan',0.15],
+  ['fiber','Duct board fiberglass',0.9],
+  ['flex','Flexible duct (terentang)',3.0],
+  ['custom','Kustom…',null]
+];
+var LIM = { v:[6,8,12], dP:[1.0,1.5,2.5] };           // batas hijau/kuning, merah, skala maksimum
+
+function defaults(){
+  return {
+    shape:'circ',
+    unit:{Q:'L/s', v:'m/s', dP:'Pa/m', L:'mm'},
+    vals:{Q:0.5, v:NaN, dP:NaN, D:0.4, W:0.5, H:0.3},
+    order:['Q','dim'],
+    mat:'galv', eps:0.00015,
+    con:{mode:'ar', ar:2, fixed:0.3},
+    res:null, last:null, msg:'', eq:[]
+  };
+}
+var S = defaults();
+
+/* ---------- format ---------- */
+function sig(x,n){
+  if(!isFinite(x)) return '';
+  if(x===0) return '0';
+  var s = Number(x.toPrecision(n)), t = String(s);
+  if(/e/i.test(t)) t = s.toFixed(10).replace(/0+$/,'').replace(/\.$/,'');
+  return t;
+}
+var DIG = {Q:4, v:3, dP:3, L:4};
+function f2u(kind, si){ return si / UNITS[kind][S.unit[kind]]; }
+function u2f(kind, val){ return val * UNITS[kind][S.unit[kind]]; }
+function fmt(kind, si){ return sig(f2u(kind, si), DIG[kind]); }
+function withU(kind, si){ return fmt(kind, si) + ' ' + S.unit[kind]; }
+function grp(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' '); }
+function parseNum(s){ s = String(s).trim().replace(',','.'); if(s==='') return NaN; return Number(s); }
+function lenTxt(m){                               // panjang untuk label gambar dan tabel
+  var u = S.unit.L, x = m / UNITS.L[u];
+  return u==='mm' ? String(Math.round(x)) : String(Number(x.toFixed(1)));
+}
+
+/* ---------- status ---------- */
+function level(v, dP){
+  var lv = v > LIM.v[1] ? 2 : v > LIM.v[0] ? 1 : 0;
+  var lp = dP > LIM.dP[1] ? 2 : dP > LIM.dP[0] ? 1 : 0;
+  return {v:lv, p:lp, all:Math.max(lv,lp)};
+}
+var SYM = ['●','▲','■'];
+
+/* ---------- solve ---------- */
+function recompute(){
+  var r = solve({shape:S.shape, vals:S.vals, inputs:S.order, eps:S.eps, con:S.con});
+  S.res = r;
+  if(r.ok){
+    S.last = r; S.msg = '';
+    if(S.order.indexOf('Q')<0) S.vals.Q = r.Q;
+    if(S.order.indexOf('v')<0) S.vals.v = r.v;
+    if(S.order.indexOf('dP')<0) S.vals.dP = r.dP;
+    if(S.order.indexOf('dim')<0){
+      if(r.geom.type==='circ') S.vals.D = r.geom.D; else { S.vals.W = r.geom.W; S.vals.H = r.geom.H; }
+    }
+    buildEq();
+  } else {
+    S.msg = r.msg;
+  }
+  render(false);
+}
+function touch(p){
+  var i = S.order.indexOf(p); if(i>=0) S.order.splice(i,1);
+  S.order.push(p); if(S.order.length>2) S.order.shift();
+}
+function buildEq(){
+  var r = S.res; if(!r || !r.ok){ S.eq=[]; return; }
+  var step = S.unit.L==='mm' ? 0.01 : 0.0127;
+  S.eq = [1,1.5,2,3,4].map(function(a){
+    var d = aspectToDims(r.De, a);
+    var Wr = Math.max(step, Math.round(d.W/step)*step), Hr = Math.max(step, Math.round(d.H/step)*step);
+    var e = evaluate({type:'rect',W:Wr,H:Hr}, r.Q, S.eps);
+    return {a:a, Wr:Wr, Hr:Hr, v:e.v, dP:e.dP, lv:level(e.v,e.dP).all};
+  });
+}
+
+/* ---------- render ---------- */
+function setVal(id, text, force){
+  var el = $(id);
+  if(!force && document.activeElement===el) return;
+  if(el.value!==text) el.value = text;
+}
+function render(force){
+  var rect = S.shape==='rect', res = S.res, ok = res && res.ok;
+  var inp = S.order;
+
+  $('tab-circ').setAttribute('aria-selected', String(!rect));
+  $('tab-rect').setAttribute('aria-selected', String(rect));
+  $('dim-circ').hidden = rect; $('dim-rect').hidden = !rect;
+  $('lbl-dim').textContent = rect ? 'Dimensi duct (lebar × tinggi)' : 'Diameter duct';
+
+  ['Q','v','dP','dim'].forEach(function(k){
+    var row = $('row-'+k), isIn = inp.indexOf(k)>=0;
+    row.classList.toggle('is-in', isIn); row.classList.toggle('is-out', !isIn);
+    var b = $('role-'+k);
+    b.textContent = isIn ? 'INPUT' : 'HASIL';
+    b.title = isIn ? 'Parameter ini sedang menjadi input' : 'Klik untuk menjadikan input dari nilai saat ini';
+    b.setAttribute('aria-pressed', String(isIn));
+  });
+  ['Q','v','dP'].forEach(function(k){
+    setVal('in-'+k, isFinite(S.vals[k]) ? fmt(k,S.vals[k]) : '', force);
+  });
+  ['D','W','H'].forEach(function(k){
+    setVal('in-'+k, isFinite(S.vals[k]) ? fmt('L',S.vals[k]) : '', force);
+  });
+
+  var showCon = rect && inp.indexOf('dim')<0;
+  $('row-con').hidden = !showCon;
+  if(showCon){
+    $('con-mode').value = S.con.mode;
+    $('con-pfx').textContent = S.con.mode==='ar' ? 'W:H' : (S.con.mode==='H' ? 'H' : 'W');
+    setVal('con-val', S.con.mode==='ar' ? sig(S.con.ar,4) : fmt('L',S.con.fixed), force);
+  }
+  $('epsbox').hidden = S.mat!=='custom';
+
+  var view = ok ? res : S.last;
+  renderStatus(ok, view);
+  renderSection(view, !ok);
+  renderReadouts(view, !ok);
+  renderEq(view, !ok);
+  renderKpi(view, !ok);
+  updateSound();
+}
+function renderKpi(view, stale){
+  var rect = S.shape==='rect';
+  ['Q','v','dP','D'].forEach(function(k){ $('k-'+k).classList.toggle('stale', stale); });
+  $('k-Dl').textContent = rect ? 'Ukuran W × H' : 'Diameter';
+  if(!view){ ['Qv','vv','dPv','Dv'].forEach(function(id){ $('k-'+id).textContent='–'; }); ['Qu','vu','dPu','Du'].forEach(function(id){ $('k-'+id).textContent=''; }); return; }
+  var L = level(view.v, view.dP);
+  $('k-Qv').textContent = fmt('Q',view.Q); $('k-Qu').textContent = S.unit.Q;
+  $('k-vv').textContent = fmt('v',view.v); $('k-vu').textContent = S.unit.v;
+  $('k-dPv').textContent = fmt('dP',view.dP); $('k-dPu').textContent = S.unit.dP;
+  var g = view.geom;
+  $('k-Dv').textContent = g.type==='circ' ? 'Ø '+lenTxt(g.D) : lenTxt(g.W)+' × '+lenTxt(g.H);
+  $('k-Du').textContent = S.unit.L;
+  $('k-v').className = 'kpi lv'+L.v+(stale?' stale':'');
+  $('k-dP').className = 'kpi lv'+L.p+(stale?' stale':'');
+}
+
+function renderStatus(ok, view){
+  var el = $('stat'), r = S.res;
+  var gv = $('gv-val'), gp = $('gp-val');
+  if(!ok){
+    el.className = 'stat lv9';
+    el.innerHTML = '<span class="sym">○</span><div><b>'+(r && r.pending ? 'Menunggu input' : 'Tidak ada hasil')+'</b><span class="d">'+(S.msg||'')+'</span></div>';
+    if(view){
+      gv.textContent = withU('v', view.v); gp.textContent = withU('dP', view.dP);
+      $('gv-mark').style.left = Math.min(100, view.v/LIM.v[2]*100)+'%';
+      $('gp-mark').style.left = Math.min(100, view.dP/LIM.dP[2]*100)+'%';
+    } else {
+      gv.textContent = '–'; gp.textContent = '–';
+      $('gv-mark').style.left = '0%'; $('gp-mark').style.left = '0%';
+    }
+  } else {
+    var L = level(r.v, r.dP), t = ['Optimal','Agak tinggi','Terlalu tinggi'][L.all];
+    var why = [];
+    if(L.v>0) why.push('kecepatan '+withU('v',r.v));
+    if(L.p>0) why.push('ΔP/L '+withU('dP',r.dP));
+    var d = [
+      'Kecepatan dan rugi tekan berada pada rentang desain yang nyaman.',
+      'Berpotensi agak bising atau boros tekanan ('+why.join(' dan ')+'). Pertimbangkan duct lebih besar.',
+      'Terlalu bising atau rugi tekan besar ('+why.join(' dan ')+'). Perbesar ukuran duct atau kurangi debit.'
+    ][L.all];
+    if(L.all===0 && r.v < 2) d = 'Dalam batas, tetapi kecepatan rendah ('+withU('v',r.v)+'). Duct mungkin lebih besar dari perlu.';
+    el.className = 'stat lv'+L.all;
+    el.innerHTML = '<span class="sym">'+SYM[L.all]+'</span><div><b>'+t+'</b><span class="d">'+d+'</span></div>';
+    gv.textContent = withU('v', r.v); gp.textContent = withU('dP', r.dP);
+    $('gv-mark').style.left = Math.min(100, r.v/LIM.v[2]*100)+'%';
+    $('gp-mark').style.left = Math.min(100, r.dP/LIM.dP[2]*100)+'%';
+  }
+  document.querySelectorAll('.gauge').forEach(function(g){ g.classList.toggle('stale', !ok); });
+  var tk = function(kind, arr, max){
+    return arr.map(function(x){ return '<i style="left:'+(x/max*100)+'%">'+fmt(kind,x)+'</i>'; }).join('');
+  };
+  $('gv-ticks').innerHTML = '<i style="left:0%">0</i>'+tk('v',[LIM.v[0],LIM.v[1]],LIM.v[2])+'<i style="left:100%">'+fmt('v',LIM.v[2])+'+</i>';
+  $('gp-ticks').innerHTML = '<i style="left:0%">0</i>'+tk('dP',[LIM.dP[0],LIM.dP[1]],LIM.dP[2])+'<i style="left:100%">'+fmt('dP',LIM.dP[2])+'+</i>';
+  $('legend').innerHTML = 'Hijau: v ≤ '+withU('v',LIM.v[0])+' dan ΔP/L ≤ '+withU('dP',LIM.dP[0])+'. Kuning: sampai '+withU('v',LIM.v[1])+' atau '+withU('dP',LIM.dP[1])+'. Merah: di atas itu.';
+}
+
+function niceScaleBar(s){                         // s = px per meter
+  var u = S.unit.L, list = u==='mm' ? [10,20,50,100,200,500,1000,2000,5000] : [1,2,5,10,20,50,100,200];
+  var best = list[0];
+  for(var i=0;i<list.length;i++){ if(list[i]*UNITS.L[u]*s <= 90) best = list[i]; }
+  return {val:best, px:best*UNITS.L[u]*s, label:best+' '+u};
+}
+function renderSection(view, stale){
+  var wrap = $('svgwrap');
+  if(!view){ wrap.innerHTML=''; return; }
+  var g = view.geom, lv = level(view.v, view.dP).all;
+  if((g.type==='circ') !== (S.shape==='circ')){ wrap.innerHTML=''; return; }
+
+  var cx=180, cy=108, maxW=230, maxH=170;
+  var wm = g.type==='circ' ? g.D : g.W, hm = g.type==='circ' ? g.D : g.H;
+  var fit = Math.min(maxW/wm, maxH/hm);
+  var s = Math.min(fit, 300);
+  s = Math.min(fit, Math.max(s, 40/Math.min(wm,hm)));
+  var w = wm*s, h = hm*s, u = S.unit.L;
+  var o = '<svg viewBox="0 0 360 272" role="img" aria-label="Penampang duct '+(g.type==='circ'?'bulat':'persegi')+' berskala"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,1 L7,4 L0,7z" class="mk"/></marker></defs>';
+  if(g.type==='circ'){
+    o += '<circle cx="'+cx+'" cy="'+cy+'" r="'+(w/2)+'" class="sec s'+lv+'"/>';
+  } else {
+    o += '<rect x="'+(cx-w/2)+'" y="'+(cy-h/2)+'" width="'+w+'" height="'+h+'" rx="2" class="sec s'+lv+'"/>';
+  }
+  if(Math.min(w,h) > 34){
+    o += '<circle cx="'+cx+'" cy="'+cy+'" r="8" class="flow"/><circle cx="'+cx+'" cy="'+cy+'" r="2.4" class="flowdot"/>';
+    o += '<circle cx="'+cx+'" cy="'+cy+'" r="8" class="pulse"/><circle cx="'+cx+'" cy="'+cy+'" r="8" class="pulse p2"/>';
+  }
+  var by = cy + h/2 + 18;
+  o += '<line class="dim" x1="'+(cx-w/2)+'" y1="'+(cy+h/2+4)+'" x2="'+(cx-w/2)+'" y2="'+(by+5)+'"/><line class="dim" x1="'+(cx+w/2)+'" y1="'+(cy+h/2+4)+'" x2="'+(cx+w/2)+'" y2="'+(by+5)+'"/>';
+  o += '<line class="dim" x1="'+(cx-w/2)+'" y1="'+by+'" x2="'+(cx+w/2)+'" y2="'+by+'" marker-start="url(#ah)" marker-end="url(#ah)"/>';
+  o += '<text x="'+cx+'" y="'+(by+16)+'" text-anchor="middle">'+(g.type==='circ'?'Ø '+lenTxt(g.D)+' '+u : 'W '+lenTxt(g.W)+' '+u)+'</text>';
+  if(g.type==='rect'){
+    var bx = cx + w/2 + 18;
+    o += '<line class="dim" x1="'+(cx+w/2+4)+'" y1="'+(cy-h/2)+'" x2="'+(bx+5)+'" y2="'+(cy-h/2)+'"/><line class="dim" x1="'+(cx+w/2+4)+'" y1="'+(cy+h/2)+'" x2="'+(bx+5)+'" y2="'+(cy+h/2)+'"/>';
+    o += '<line class="dim" x1="'+bx+'" y1="'+(cy-h/2)+'" x2="'+bx+'" y2="'+(cy+h/2)+'" marker-start="url(#ah)" marker-end="url(#ah)"/>';
+    o += '<text transform="translate('+(bx+15)+','+cy+') rotate(-90)" text-anchor="middle">H '+lenTxt(g.H)+' '+u+'</text>';
+  }
+  var sb = niceScaleBar(s);
+  o += '<line class="scale" x1="24" y1="256" x2="'+(24+sb.px)+'" y2="256"/><line class="scale" x1="24" y1="251" x2="24" y2="261"/><line class="scale" x1="'+(24+sb.px)+'" y1="251" x2="'+(24+sb.px)+'" y2="261"/>';
+  o += '<text x="'+(24+sb.px+8)+'" y="260">'+sb.label+'</text></svg>';
+  wrap.innerHTML = o;
+  wrap.classList.toggle('stale', stale);
+}
+
+function renderReadouts(view, stale){
+  var el = $('ro'), r = view;
+  el.classList.toggle('stale', stale);
+  if(!r){ el.innerHTML = '<div style="grid-column:1/-1"><dt>Belum ada hasil</dt><dd>–</dd></div>'; return; }
+  var rect = r.geom.type==='rect';
+  var rows = [
+    ['Luas penampang A', sig(r.A,4)+' m²'],
+    ['Reynolds Re', grp(r.Re)],
+    ['Faktor gesekan f', r.f.toFixed(4)],
+    ['Aliran', r.regime],
+    ['Tekanan dinamis Pv', sig(r.Pv,3)+' Pa'],
+    ['Kekasaran ε/D', sig(r.rr,3)]
+  ];
+  if(rect){
+    rows.splice(1,0,['Diameter ekuivalen De', withU('L',r.De)]);
+    rows.splice(2,0,['Diameter hidraulik Dh', withU('L',r.Dh)]);
+    rows.push(['Rasio aspek W:H', sig(Math.max(r.geom.W,r.geom.H)/Math.min(r.geom.W,r.geom.H),3)+' : 1']);
+  }
+  el.innerHTML = rows.map(function(x){ return '<div><dt>'+x[0]+'</dt><dd>'+x[1]+'</dd></div>'; }).join('');
+}
+
+function renderEq(view, stale){
+  var rect = S.shape==='rect';
+  $('h-eq').textContent = rect ? 'Alternatif rasio aspek' : 'Ukuran persegi ekuivalen';
+  $('eq-note').textContent = rect
+    ? 'Duct persegi lain dengan gesekan setara pada debit yang sama (diameter ekuivalen De sama). Ukuran dibulatkan ke kelipatan '+(S.unit.L==='mm'?'10 mm':'0.5 in')+'.'
+    : 'Duct persegi yang memberi gesekan setara dengan duct bulat ini pada debit yang sama. Ukuran dibulatkan ke kelipatan '+(S.unit.L==='mm'?'10 mm':'0.5 in')+', kecepatan dan ΔP/L dihitung ulang untuk ukuran bulat itu.';
+  var body = $('eqbody');
+  $('eqbody').classList.toggle('stale', stale);
+  if(!view || !S.eq.length || (view.geom.type==='circ') !== (S.shape==='circ')){ body.innerHTML = '<tr><td colspan="5" style="font-family:var(--sans)">Menunggu hasil perhitungan.</td></tr>'; return; }
+  body.innerHTML = S.eq.map(function(e,i){
+    var L = level(e.v,e.dP);
+    return '<tr><td>'+(e.a===1.5?'1.5':e.a)+' : 1</td><td>'+lenTxt(Math.max(e.Wr,e.Hr))+' × '+lenTxt(Math.min(e.Wr,e.Hr))+' '+S.unit.L+'</td>'+
+      '<td class="r lv-'+L.v+'">'+SYM[L.v]+' '+withU('v',e.v)+'</td><td class="r lv-'+L.p+'">'+SYM[L.p]+' '+withU('dP',e.dP)+'</td>'+
+      '<td class="r"><button class="use" type="button" data-i="'+i+'">Pakai</button></td></tr>';
+  }).join('');
+}
+
+/* ---------- events ---------- */
+['Q','v','dP'].forEach(function(k){
+  $('in-'+k).addEventListener('input', function(e){
+    S.vals[k] = u2f(k, parseNum(e.target.value)); touch(k); recompute();
+  });
+  $('un-'+k).addEventListener('change', function(e){ S.unit[k] = e.target.value; if(S.res&&S.res.ok) buildEq(); render(true); });
+  $('role-'+k).addEventListener('click', function(){ if(S.order.indexOf(k)<0 && isFinite(S.vals[k])){ touch(k); recompute(); } });
+});
+['D','W','H'].forEach(function(k){
+  $('in-'+k).addEventListener('input', function(e){
+    S.vals[k] = u2f('L', parseNum(e.target.value)); touch('dim'); recompute();
+  });
+});
+$('role-dim').addEventListener('click', function(){
+  var okDim = S.shape==='circ' ? isFinite(S.vals.D) : (isFinite(S.vals.W)&&isFinite(S.vals.H));
+  if(S.order.indexOf('dim')<0 && okDim){ touch('dim'); recompute(); }
+});
+$('un-L').addEventListener('change', function(e){ S.unit.L = e.target.value; if(S.res&&S.res.ok) buildEq(); render(true); });
+
+$('tab-circ').addEventListener('click', function(){ S.shape='circ'; recompute(); });
+$('tab-rect').addEventListener('click', function(){ S.shape='rect'; recompute(); });
+
+$('mat').addEventListener('change', function(e){
+  S.mat = e.target.value;
+  var m = MATERIALS.filter(function(x){ return x[0]===S.mat; })[0];
+  if(m[2]!==null) S.eps = m[2]/1000; else { var c = parseNum($('eps-custom').value); if(c>=0) S.eps = c/1000; }
+  recompute();
+});
+$('eps-custom').addEventListener('input', function(e){
+  var c = parseNum(e.target.value);
+  if(isFinite(c) && c>=0){ S.eps = c/1000; recompute(); }
+});
+
+$('con-mode').addEventListener('change', function(e){ S.con.mode = e.target.value; recompute(); render(true); });
+$('con-val').addEventListener('input', function(e){
+  var x = parseNum(e.target.value);
+  if(S.con.mode==='ar') S.con.ar = x; else S.con.fixed = u2f('L', x);
+  recompute();
+});
+
+$('eqbody').addEventListener('click', function(e){
+  var b = e.target.closest('button.use'); if(!b) return;
+  var q = S.eq[Number(b.getAttribute('data-i'))], Q = S.res.Q;
+  S.shape = 'rect'; S.vals.W = Math.max(q.Wr,q.Hr); S.vals.H = Math.min(q.Wr,q.Hr); S.vals.Q = Q;
+  S.order = ['Q','dim']; recompute(); render(true);
+  window.scrollTo({top:0, behavior:'smooth'});
+});
+
+$('btn-reset').addEventListener('click', function(){
+  var keepMat = {mat:S.mat, eps:S.eps};
+  S = defaults(); S.mat = keepMat.mat; S.eps = keepMat.eps;
+  fillSelects(); recompute(); render(true);
+});
+$('btn-copy').addEventListener('click', function(){
+  var r = S.res, btn = $('btn-copy');
+  if(!r || !r.ok) return;
+  var g = r.geom;
+  var txt = 'Duct '+(g.type==='circ'?'bulat Ø '+lenTxt(g.D)+' '+S.unit.L : 'persegi '+lenTxt(g.W)+' × '+lenTxt(g.H)+' '+S.unit.L)+
+    '\nQ = '+withU('Q',r.Q)+'\nv = '+withU('v',r.v)+'\nΔP/L = '+withU('dP',r.dP)+
+    '\nA = '+sig(r.A,4)+' m²'+(g.type==='rect'?'\nDe = '+withU('L',r.De):'')+'\nRe = '+grp(r.Re)+
+    '\nε = '+sig(S.eps*1000,3)+' mm, ρ = 1.2 kg/m³, ν = 1.51e-5 m²/s';
+  function done(m){ btn.textContent = m; setTimeout(function(){ btn.textContent = 'Salin ringkasan'; }, 1600); }
+  try{
+    navigator.clipboard.writeText(txt).then(function(){ done('Tersalin'); }, function(){ fallback(); });
+  }catch(err){ fallback(); }
+  function fallback(){
+    var ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select(); var okc=false; try{ okc = document.execCommand('copy'); }catch(e2){}
+    document.body.removeChild(ta); done(okc ? 'Tersalin' : 'Tekan lama untuk menyalin');
+  }
+});
+
+/* ---------- suara aliran udara (Web Audio) ---------- */
+var TONES = {
+  halus:   {hp:60,  base:180, span:2600, q:0.5, lfo:0.10, rate:0.25, mul:0.85},
+  natural: {hp:90,  base:260, span:5200, q:0.8, lfo:0.18, rate:0.35, mul:1},
+  tajam:   {hp:500, base:700, span:9000, q:1.6, lfo:0.30, rate:0.60, mul:0.9}
+};
+var AU = {ctx:null, src:null, lp:null, hp:null, g:null, lfo:null, lfoG:null, on:false};
+function buildNoise(ctx){
+  var len = ctx.sampleRate*3, buf = ctx.createBuffer(1,len,ctx.sampleRate), d = buf.getChannelData(0);
+  var b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;                       // derau merah muda
+  for(var i=0;i<len;i++){
+    var w = Math.random()*2-1;
+    b0=0.99886*b0+w*0.0555179; b1=0.99332*b1+w*0.0750759; b2=0.96900*b2+w*0.1538520;
+    b3=0.86650*b3+w*0.3104856; b4=0.55000*b4+w*0.5329522; b5=-0.7616*b5-w*0.0168980;
+    d[i]=(b0+b1+b2+b3+b4+b5+b6+w*0.5362)*0.11; b6=w*0.115926;
+  }
+  var pk=0; for(var j=0;j<len;j++){ var a=Math.abs(d[j]); if(a>pk) pk=a; }
+  var k = pk>0 ? 0.9/pk : 1; for(var m=0;m<len;m++) d[m]*=k;       // normalisasi puncak 0.9
+  return buf;
+}
+function soundWord(v){
+  if(v<1) return 'nyaris senyap';
+  if(v<3) return 'hembusan lembut';
+  if(v<5) return 'desis sedang';
+  if(v<7) return 'desis jelas, mulai terdengar';
+  if(v<9) return 'bising, desis keras';
+  return 'sangat bising, deru turbulen';
+}
+function startSound(){
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC){ $('snd-note').textContent = 'Peramban ini tidak mendukung audio.'; return; }
+  try{
+    if(!AU.ctx) AU.ctx = new AC();
+    var c = AU.ctx;
+    AU.src = c.createBufferSource(); AU.src.buffer = buildNoise(c); AU.src.loop = true;
+    AU.hp = c.createBiquadFilter(); AU.hp.type = 'highpass'; AU.hp.frequency.value = 90;
+    AU.lp = c.createBiquadFilter(); AU.lp.type = 'lowpass'; AU.lp.Q.value = 0.8; AU.lp.frequency.value = 600;
+    AU.g = c.createGain(); AU.g.gain.value = 0;
+    AU.lfo = c.createOscillator(); AU.lfo.frequency.value = 0.35;
+    AU.lfoG = c.createGain(); AU.lfoG.gain.value = 0;
+    AU.lfo.connect(AU.lfoG); AU.lfoG.connect(AU.g.gain);
+    AU.src.connect(AU.hp); AU.hp.connect(AU.lp); AU.lp.connect(AU.g); AU.g.connect(c.destination);
+    AU.src.start(); AU.lfo.start();
+    AU.on = true;
+    if(c.resume) c.resume().then(function(){
+      if(c.state!=='running') $('snd-note').textContent = 'Peramban memblokir audio. Ketuk tombol sekali lagi, dan pastikan volume perangkat menyala dan mode senyap mati.';
+    }, function(){ $('snd-note').textContent = 'Audio diblokir peramban. Ketuk tombol lagi.'; });
+  }catch(err){ AU.on = false; $('snd-note').textContent = 'Audio tidak dapat dimulai di sini.'; return; }
+  syncSndBtn(); updateSound();
+}
+function stopSound(){
+  if(!AU.on) return;
+  AU.on = false;
+  try{
+    var c = AU.ctx, t = c.currentTime, src = AU.src, lfo = AU.lfo;
+    AU.g.gain.cancelScheduledValues(t); AU.g.gain.setTargetAtTime(0, t, 0.05);
+    setTimeout(function(){ try{ src.stop(); lfo.stop(); }catch(e){} }, 300);
+  }catch(err){}
+  syncSndBtn();
+  $('snd-note').textContent = 'Simulasi suara dari kecepatan hasil hitung. Bukan pengukuran dB atau NC.';
+}
+function syncSndBtn(){
+  $('btn-snd').setAttribute('aria-pressed', String(AU.on));
+  $('snd-ico').textContent = AU.on ? '■' : '▶';
+  $('snd-txt').textContent = AU.on ? 'Hentikan suara' : 'Dengarkan aliran udara';
+}
+function updateSound(){
+  if(!AU.on || !AU.ctx) return;
+  var view = (S.res && S.res.ok) ? S.res : null;
+  var v = view ? view.v : 0, vol = Number($('snd-vol').value)/100;
+  var x = Math.min(v/12, 1), t = AU.ctx.currentTime;
+  var tn = TONES[$('snd-tone').value] || TONES.natural;
+  var level = view ? Math.min(0.9, vol * (0.2 + 0.8*Math.pow(x,0.9)) * 1.6 * tn.mul) : 0;
+  var cutoff = tn.base + x*tn.span;
+  AU.hp.frequency.setTargetAtTime(tn.hp, t, 0.05);
+  AU.lp.Q.setTargetAtTime(tn.q, t, 0.05);
+  AU.lp.frequency.setTargetAtTime(cutoff, t, 0.08);
+  AU.g.gain.setTargetAtTime(level, t, 0.08);
+  AU.lfo.frequency.setTargetAtTime(tn.rate, t, 0.1);
+  AU.lfoG.gain.setTargetAtTime(level*tn.lfo*x, t, 0.1);           // desau halus, makin kuat saat cepat
+  $('snd-note').textContent = view ? (withU('v', v)+': '+soundWord(v)+'.') : 'Menunggu hasil perhitungan.';
+}
+$('btn-snd').addEventListener('click', function(){ if(AU.on) stopSound(); else startSound(); });
+$('snd-vol').addEventListener('input', updateSound);
+$('snd-tone').addEventListener('change', updateSound);
+document.addEventListener('visibilitychange', function(){ if(document.hidden) stopSound(); });
+
+/* ===== Mode gambar: kanvas, skala, ruas duct ===== */
+var STD_D = [80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000];
+var DR = {
+  tool:'pan', segs:[], sel:null, nextId:1, chain:null, cursor:null,
+  k:1, tx:0, ty:0, bg:null, bgW:0, bgH:0, pxPerM:50, cal:true,
+  unitQ:'L/s', vt:5, ar:2, fit:0, ortho:true, defShape:'circ', defQ:0.5,
+  scalePts:[], hist:[], pdf:null, pdfN:0, pdfPage:1
+};
+var cv = $('cv'), cx = cv.getContext('2d'), dpr = 1, cw = 0, ch = 0;
+var MONO = "'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace";
+
+/* ---------- hitung ruas ---------- */
+function segLenM(s){ return Math.hypot(s.x2-s.x1, s.y2-s.y1) / DR.pxPerM; }
+function calcSeg(s){
+  var L = segLenM(s), r = {L:L, ok:false};
+  if(!(s.Q>0)) return r;
+  var g;
+  if(s.mode==='auto'){
+    if(!(DR.vt>0)) return r;
+    if(s.shape==='circ'){
+      var d = Math.sqrt(4*s.Q/(Math.PI*DR.vt))*1000, D = 0;
+      for(var i=0;i<STD_D.length;i++){ if(STD_D[i] >= d-0.5){ D = STD_D[i]; break; } }
+      if(!D) D = Math.ceil(d/50)*50;
+      g = {type:'circ', D:D/1000};
+    } else {
+      var a = DR.ar>=1 ? DR.ar : 1, A = s.Q/DR.vt, H = Math.sqrt(A/a)*1000, W = a*H;
+      g = {type:'rect', W:Math.max(100,Math.ceil(W/50)*50)/1000, H:Math.max(100,Math.ceil(H/50)*50)/1000};
+    }
+  } else if(s.shape==='circ'){
+    if(!(s.D>0)) return r; g = {type:'circ', D:s.D/1000};
+  } else {
+    if(!(s.W>0 && s.H>0)) return r; g = {type:'rect', W:s.W/1000, H:s.H/1000};
+  }
+  var e = evaluate(g, s.Q, S.eps);
+  r.ok = true; r.geom = g; r.e = e; r.dPseg = e.dP*L; r.lv = level(e.v, e.dP).all;
+  return r;
+}
+function sizeTxt(g){
+  return g.type==='circ' ? 'Ø'+Math.round(g.D*1000) : Math.round(g.W*1000)+'×'+Math.round(g.H*1000);
+}
+function qDisp(s){ return sig(s.Q/UNITS.Q[DR.unitQ], 4); }
+function recalcAll(){ DR.segs.forEach(function(s){ s._r = calcSeg(s); }); }
+
+/* ---------- riwayat dan penyimpanan ---------- */
+function snap(){ return JSON.stringify(DR.segs.map(function(s){ var c={}; for(var k in s){ if(k!=='_r') c[k]=s[k]; } return c; })); }
+function pushHist(){ DR.hist.push(snap()); if(DR.hist.length>60) DR.hist.shift(); }
+var saveT = null;
+function persist(){
+  clearTimeout(saveT);
+  saveT = setTimeout(function(){
+    try{ localStorage.setItem('duct-layout-v1', JSON.stringify({segs:JSON.parse(snap()), pxPerM:DR.pxPerM, cal:DR.cal, unitQ:DR.unitQ, vt:DR.vt, ar:DR.ar, fit:DR.fit, nextId:DR.nextId, defShape:DR.defShape})); }catch(e){}
+  }, 400);
+}
+function restore(){
+  try{
+    var j = JSON.parse(localStorage.getItem('duct-layout-v1')||'null');
+    if(!j || !j.segs) return false;
+    DR.segs = j.segs; DR.pxPerM = j.pxPerM||50; DR.cal = j.cal!==false; DR.unitQ = j.unitQ||'L/s';
+    DR.vt = j.vt||5; DR.ar = j.ar||2; DR.fit = j.fit||0; DR.nextId = j.nextId||(DR.segs.length+1); DR.defShape = j.defShape||'circ';
+    return DR.segs.length>0;
+  }catch(e){ return false; }
+}
+function undo(){
+  if(!DR.hist.length) return;
+  DR.segs = JSON.parse(DR.hist.pop()); DR.sel = null; DR.chain = null; DR.cursor = null;
+  recalcAll(); renderTable(); draw(); persist();
+}
+
+/* ---------- koordinat ---------- */
+function toWorld(p){ return {x:(p.x-DR.tx)/DR.k, y:(p.y-DR.ty)/DR.k}; }
+function toScreen(w){ return {x:w.x*DR.k+DR.tx, y:w.y*DR.k+DR.ty}; }
+function pos(e){ var r = cv.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+function d2(a,b){ return Math.hypot(a.x-b.x, a.y-b.y); }
+function clampK(k){ return Math.max(0.03, Math.min(40, k)); }
+function fitView(){
+  var b;
+  if(DR.bg) b = {x0:0,y0:0,x1:DR.bgW,y1:DR.bgH};
+  else if(DR.segs.length){
+    b = {x0:1e12,y0:1e12,x1:-1e12,y1:-1e12};
+    DR.segs.forEach(function(s){ b.x0=Math.min(b.x0,s.x1,s.x2); b.y0=Math.min(b.y0,s.y1,s.y2); b.x1=Math.max(b.x1,s.x1,s.x2); b.y1=Math.max(b.y1,s.y1,s.y2); });
+    var pad = DR.pxPerM*2; b.x0-=pad; b.y0-=pad; b.x1+=pad; b.y1+=pad;
+  } else b = {x0:0,y0:0,x1:DR.pxPerM*30,y1:DR.pxPerM*18};
+  var w = Math.max(1,b.x1-b.x0), h = Math.max(1,b.y1-b.y0);
+  DR.k = clampK(Math.min((cw-24)/w, (ch-24)/h));
+  DR.tx = (cw-w*DR.k)/2 - b.x0*DR.k; DR.ty = (ch-h*DR.k)/2 - b.y0*DR.k;
+}
+function zoomAt(p, f){
+  var w = toWorld(p), nk = clampK(DR.k*f);
+  DR.k = nk; DR.tx = p.x - w.x*nk; DR.ty = p.y - w.y*nk; draw();
+}
+
+/* ---------- gambar ---------- */
+function colors(){
+  var cs = getComputedStyle(document.documentElement);
+  function g(n){ return cs.getPropertyValue(n).trim(); }
+  return {bg:g('--surface2'), grid:g('--grid'), line:g('--line'), fg:g('--fg'), muted:g('--muted'), surface:g('--surface'),
+    ok:g('--ok-solid'), warn:g('--warn-solid'), bad:g('--bad-solid'), accent:g('--accent'), cyan:g('--cyan')};
+}
+function drawGrid(C){
+  var stepM = 1; while(DR.pxPerM*DR.k*stepM < 14) stepM *= 5;
+  var sw = DR.pxPerM*stepM, x0 = Math.floor((-DR.tx/DR.k)/sw)*sw, x1 = (cw-DR.tx)/DR.k, y0 = Math.floor((-DR.ty/DR.k)/sw)*sw, y1 = (ch-DR.ty)/DR.k, x, y;
+  cx.lineWidth = 1;
+  for(x=x0; x<=x1; x+=sw){ var sx = Math.round(x*DR.k+DR.tx)+.5; cx.strokeStyle = (Math.round(x/sw)%5===0) ? C.line : C.grid; cx.beginPath(); cx.moveTo(sx,0); cx.lineTo(sx,ch); cx.stroke(); }
+  for(y=y0; y<=y1; y+=sw){ var sy = Math.round(y*DR.k+DR.ty)+.5; cx.strokeStyle = (Math.round(y/sw)%5===0) ? C.line : C.grid; cx.beginPath(); cx.moveTo(0,sy); cx.lineTo(cw,sy); cx.stroke(); }
+  cx.fillStyle = C.muted; cx.font = '500 11px '+MONO; cx.textAlign = 'left'; cx.textBaseline = 'alphabetic';
+  cx.fillText('1 kotak = '+stepM+' m', 10, ch-10);
+}
+function pill(txt, x, y, C, bg){
+  cx.font = '600 11.5px '+MONO; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  var w = cx.measureText(txt).width + 12, h = 20;
+  cx.fillStyle = bg || C.surface; cx.globalAlpha = .94;
+  cx.beginPath(); if(cx.roundRect) cx.roundRect(x-w/2, y-h/2, w, h, 6); else cx.rect(x-w/2, y-h/2, w, h); cx.fill(); cx.globalAlpha = 1;
+  cx.strokeStyle = C.line; cx.lineWidth = 1; cx.stroke();
+  cx.fillStyle = C.fg; cx.fillText(txt, x, y+.5);
+}
+function draw(){
+  if(!cw || !ch) return;
+  var C = colors();
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  cx.fillStyle = C.bg; cx.fillRect(0,0,cw,ch);
+  if(DR.bg){
+    cx.save(); cx.translate(DR.tx,DR.ty); cx.scale(DR.k,DR.k);
+    cx.fillStyle = '#fff'; cx.fillRect(0,0,DR.bgW,DR.bgH); cx.drawImage(DR.bg,0,0,DR.bgW,DR.bgH); cx.restore();
+  } else drawGrid(C);
+
+  cx.lineCap = 'round'; cx.lineJoin = 'round';
+  DR.segs.forEach(function(s, i){
+    var a = toScreen({x:s.x1,y:s.y1}), b = toScreen({x:s.x2,y:s.y2}), r = s._r, sel = DR.sel===s.id;
+    var col = r && r.ok ? [C.ok,C.warn,C.bad][r.lv] : C.muted;
+    cx.globalAlpha = s.inc ? 1 : .45;
+    if(sel){ cx.strokeStyle = C.accent; cx.lineWidth = 13; cx.globalAlpha = .28; cx.beginPath(); cx.moveTo(a.x,a.y); cx.lineTo(b.x,b.y); cx.stroke(); cx.globalAlpha = s.inc?1:.45; }
+    cx.strokeStyle = C.surface; cx.lineWidth = 9; cx.beginPath(); cx.moveTo(a.x,a.y); cx.lineTo(b.x,b.y); cx.stroke();
+    cx.strokeStyle = col; cx.lineWidth = 6; cx.beginPath(); cx.moveTo(a.x,a.y); cx.lineTo(b.x,b.y); cx.stroke();
+    [a,b].forEach(function(p){ cx.fillStyle = C.surface; cx.strokeStyle = C.fg; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(p.x,p.y,4,0,6.2832); cx.fill(); cx.stroke(); });
+    cx.globalAlpha = 1;
+    var lab = (i+1)+' '+(r && r.ok ? sizeTxt(r.geom) : '?')+' · '+sig(r?r.L:0,3)+' m';
+    pill(lab, (a.x+b.x)/2, (a.y+b.y)/2 - 16, C, sel ? C.surface : null);
+  });
+
+  if(DR.chain && DR.cursor){
+    var la = toScreen(DR.chain.last), lb = toScreen(DR.cursor);
+    cx.setLineDash([6,5]); cx.strokeStyle = C.accent; cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(la.x,la.y); cx.lineTo(lb.x,lb.y); cx.stroke(); cx.setLineDash([]);
+    pill(sig(d2(DR.chain.last,DR.cursor)/DR.pxPerM,3)+' m', (la.x+lb.x)/2, (la.y+lb.y)/2-16, C);
+  }
+  if(DR.chain){ var ls = toScreen(DR.chain.last); cx.fillStyle = C.accent; cx.beginPath(); cx.arc(ls.x,ls.y,6,0,6.2832); cx.fill(); }
+  if(DR.scalePts.length){
+    cx.strokeStyle = C.cyan; cx.fillStyle = C.cyan; cx.lineWidth = 2.5; cx.setLineDash([8,5]);
+    var p0 = toScreen(DR.scalePts[0]);
+    if(DR.scalePts.length===2){ var p1 = toScreen(DR.scalePts[1]); cx.beginPath(); cx.moveTo(p0.x,p0.y); cx.lineTo(p1.x,p1.y); cx.stroke(); cx.setLineDash([]); cx.beginPath(); cx.arc(p1.x,p1.y,6,0,6.2832); cx.fill(); }
+    cx.setLineDash([]); cx.beginPath(); cx.arc(p0.x,p0.y,6,0,6.2832); cx.fill();
+  }
+}
+function resizeCanvas(){
+  var wrap = $('cv-wrap'), r = wrap.getBoundingClientRect();
+  if(r.width < 10) return;
+  var first = !cw;
+  dpr = Math.min(window.devicePixelRatio||1, 2.5); cw = Math.round(r.width); ch = Math.round(r.height);
+  cv.width = Math.round(cw*dpr); cv.height = Math.round(ch*dpr);
+  cv.style.width = cw+'px'; cv.style.height = ch+'px';
+  if(first) fitView();
+  draw();
+}
+
+/* ---------- interaksi kanvas ---------- */
+function hit(p){
+  var best = null, bd = 10;
+  DR.segs.forEach(function(s){
+    var a = toScreen({x:s.x1,y:s.y1}), b = toScreen({x:s.x2,y:s.y2}), dx = b.x-a.x, dy = b.y-a.y, l2 = dx*dx+dy*dy;
+    var t = l2 ? Math.max(0, Math.min(1, ((p.x-a.x)*dx+(p.y-a.y)*dy)/l2)) : 0;
+    var d = d2(p, {x:a.x+t*dx, y:a.y+t*dy});
+    if(d < bd){ bd = d; best = s; }
+  });
+  return best;
+}
+function snapPoint(p){
+  var w = toWorld(p), best = null, bd = 10;
+  DR.segs.forEach(function(s){
+    [{x:s.x1,y:s.y1},{x:s.x2,y:s.y2}].forEach(function(q){ var d = d2(p, toScreen(q)); if(d < bd){ bd = d; best = q; } });
+  });
+  if(best) return {x:best.x, y:best.y};
+  if(DR.ortho && DR.chain){
+    var l = DR.chain.last, dx = w.x-l.x, dy = w.y-l.y;
+    if(Math.abs(dx) < 0.18*Math.abs(dy)) w.x = l.x; else if(Math.abs(dy) < 0.18*Math.abs(dx)) w.y = l.y;
+  }
+  return w;
+}
+function finishChain(){ DR.chain = null; DR.cursor = null; DR.finishedAt = Date.now(); updateStatus(); draw(); }
+function addSeg(a, b){
+  pushHist();
+  var s = {id:DR.nextId++, x1:a.x, y1:a.y, x2:b.x, y2:b.y, Q:DR.defQ, shape:DR.defShape, mode:'auto', D:315, W:500, H:300, inc:true};
+  s._r = calcSeg(s); DR.segs.push(s); DR.sel = s.id; return s;
+}
+function onClick(p){
+  if(DR.tool==='pan'){ var h = hit(p); DR.sel = h ? h.id : null; syncSel(); draw(); }
+  else if(DR.tool==='del'){ var h2 = hit(p); if(h2){ pushHist(); DR.segs = DR.segs.filter(function(s){ return s.id!==h2.id; }); if(DR.sel===h2.id) DR.sel = null; renderTable(); draw(); persist(); } }
+  else if(DR.tool==='scale'){
+    if(DR.scalePts.length>=2) DR.scalePts = [];
+    DR.scalePts.push(toWorld(p)); $('scale-form').hidden = DR.scalePts.length<2;
+    if(DR.scalePts.length===2) setTimeout(function(){ $('sc-len').focus(); }, 30);
+    updateStatus(); draw();
+  }
+  else if(DR.tool==='duct'){
+    if(Date.now() - (DR.finishedAt||0) < 450) return;            // klik kedua dari klik dua kali
+    var w = snapPoint(p);
+    if(!DR.chain){ DR.chain = {last:w}; DR.cursor = w; }
+    else if(d2(toScreen(DR.chain.last), toScreen(w)) < 6){ finishChain(); return; }
+    else { addSeg(DR.chain.last, w); DR.chain.last = w; renderTable(); persist(); }
+    updateStatus(); draw();
+  }
+}
+var ptrs = {}, drag = null, pinch = null;
+cv.addEventListener('pointerdown', function(e){
+  try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+  cv.focus({preventScroll:true});
+  var p = pos(e); ptrs[e.pointerId] = p;
+  var ids = Object.keys(ptrs);
+  if(ids.length===2){
+    var a = ptrs[ids[0]], b = ptrs[ids[1]];
+    pinch = {d:Math.max(1,d2(a,b)), k:DR.k, mid:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}, tx:DR.tx, ty:DR.ty}; drag = null; return;
+  }
+  drag = {start:p, moved:false, tx:DR.tx, ty:DR.ty, id:e.pointerId};
+});
+cv.addEventListener('pointermove', function(e){
+  var p = pos(e);
+  if(ptrs[e.pointerId]) ptrs[e.pointerId] = p;
+  var ids = Object.keys(ptrs);
+  if(pinch && ids.length>=2){
+    var a = ptrs[ids[0]], b = ptrs[ids[1]], nk = clampK(pinch.k*d2(a,b)/pinch.d), wx = (pinch.mid.x-pinch.tx)/pinch.k, wy = (pinch.mid.y-pinch.ty)/pinch.k;
+    var mid = {x:(a.x+b.x)/2, y:(a.y+b.y)/2};
+    DR.k = nk; DR.tx = mid.x - wx*nk; DR.ty = mid.y - wy*nk; draw(); return;
+  }
+  if(drag && drag.id===e.pointerId){
+    if(!drag.moved && d2(p, drag.start) > 5) drag.moved = true;
+    if(drag.moved){ DR.tx = drag.tx+(p.x-drag.start.x); DR.ty = drag.ty+(p.y-drag.start.y); draw(); return; }
+  }
+  if(DR.tool==='duct' && DR.chain && !ptrs[e.pointerId]){ DR.cursor = snapPoint(p); draw(); }
+});
+function endPtr(e, cancel){
+  var p = pos(e), was = drag;
+  delete ptrs[e.pointerId];
+  if(pinch){ if(Object.keys(ptrs).length<2) pinch = null; drag = null; return; }
+  drag = null;
+  if(!cancel && was && !was.moved) onClick(p);
+}
+cv.addEventListener('pointerup', function(e){ endPtr(e,false); });
+cv.addEventListener('pointercancel', function(e){ endPtr(e,true); });
+cv.addEventListener('contextmenu', function(e){ e.preventDefault(); if(DR.chain) finishChain(); });
+cv.addEventListener('wheel', function(e){ e.preventDefault(); zoomAt(pos(e), Math.exp(-e.deltaY*0.0016)); }, {passive:false});
+cv.addEventListener('keydown', function(e){
+  if(e.key==='Escape' || e.key==='Enter'){ if(DR.chain) finishChain(); else { DR.scalePts = []; $('scale-form').hidden = true; updateStatus(); draw(); } }
+  else if((e.key==='Delete' || e.key==='Backspace') && DR.sel){ delSeg(DR.sel); e.preventDefault(); }
+  else if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z'){ undo(); e.preventDefault(); }
+});
+
+/* ---------- alat dan status ---------- */
+function setTool(t){
+  DR.tool = t; DR.chain = null; DR.cursor = null;
+  if(t!=='scale'){ DR.scalePts = []; $('scale-form').hidden = true; }
+  ['pan','scale','duct','del'].forEach(function(n){ $('t-'+n).setAttribute('aria-pressed', String(n===t)); });
+  cv.style.cursor = t==='pan' ? 'grab' : 'crosshair';
+  updateStatus(); draw();
+}
+function updateStatus(){
+  var msg = {
+    pan:'Klik duct untuk memilih. Seret kertas untuk menggeser, putar roda mouse atau jepit dua jari untuk zoom.',
+    scale: DR.scalePts.length===0 ? 'Klik titik pertama pada jarak yang panjangnya Anda ketahui, misalnya garis skala atau dinding.' : (DR.scalePts.length===1 ? 'Klik titik kedua.' : 'Isi panjang sebenarnya di bawah gambar, lalu klik Terapkan.'),
+    duct: DR.chain ? 'Klik untuk titik berikutnya. Klik dua kali di titik terakhir, tekan Enter, atau klik Selesai untuk mengakhiri jalur.' : 'Klik untuk memulai jalur duct. Titik menempel ke ujung duct yang ada.',
+    del:'Klik duct yang ingin dihapus.'
+  }[DR.tool];
+  $('dr-status').textContent = msg;
+  var chip = $('dr-scale');
+  if(DR.cal){ chip.textContent = DR.bg ? 'Skala sudah dikalibrasi' : 'Kertas kotak, 1 kotak kecil = 1 m'; chip.className = 'ex'; }
+  else { chip.textContent = 'Skala belum dikalibrasi. Panjang masih perkiraan.'; chip.className = 'ex warnchip'; }
+  $('btn-finish').hidden = !DR.chain;
+}
+$('t-pan').addEventListener('click', function(){ setTool('pan'); });
+$('t-scale').addEventListener('click', function(){ setTool('scale'); });
+$('t-duct').addEventListener('click', function(){ setTool('duct'); });
+$('t-del').addEventListener('click', function(){ setTool('del'); });
+$('btn-finish').addEventListener('click', finishChain);
+$('btn-undo').addEventListener('click', undo);
+$('btn-clear').addEventListener('click', function(){
+  if(!DR.segs.length) return;
+  if(!$('clear-ask').hidden){ return; }
+  $('clear-ask').hidden = false;
+});
+$('clear-yes').addEventListener('click', function(){ pushHist(); DR.segs = []; DR.sel = null; DR.chain = null; $('clear-ask').hidden = true; renderTable(); draw(); persist(); });
+$('clear-no').addEventListener('click', function(){ $('clear-ask').hidden = true; });
+$('z-in').addEventListener('click', function(){ zoomAt({x:cw/2,y:ch/2}, 1.3); });
+$('z-out').addEventListener('click', function(){ zoomAt({x:cw/2,y:ch/2}, 1/1.3); });
+$('z-fit').addEventListener('click', function(){ fitView(); draw(); });
+$('lp-ortho').addEventListener('change', function(e){ DR.ortho = e.target.checked; });
+
+/* ---------- skala ---------- */
+var UL = {m:1, mm:0.001, ft:0.3048};
+$('sc-ok').addEventListener('click', function(){
+  var v = parseNum($('sc-len').value), u = UL[$('sc-unit').value];
+  if(DR.scalePts.length<2 || !(v>0)){ $('sc-err').textContent = 'Masukkan panjang yang lebih besar dari nol.'; return; }
+  var px = d2(DR.scalePts[0], DR.scalePts[1]);
+  if(px < 1){ $('sc-err').textContent = 'Kedua titik terlalu berdekatan. Klik dua titik yang berjauhan.'; return; }
+  $('sc-err').textContent = '';
+  DR.pxPerM = px/(v*u); DR.cal = true; DR.scalePts = []; $('scale-form').hidden = true;
+  recalcAll(); renderTable(); setTool('pan'); persist();
+});
+$('sc-cancel').addEventListener('click', function(){ DR.scalePts = []; $('scale-form').hidden = true; $('sc-err').textContent = ''; updateStatus(); draw(); });
+
+/* ---------- unggah gambar dan PDF ---------- */
+function setBg(src, w, h){
+  DR.bg = src; DR.bgW = w; DR.bgH = h;
+  DR.pxPerM = w/20; DR.cal = false;                   // perkiraan awal: lebar gambar 20 m
+  DR.segs = []; DR.sel = null; DR.chain = null; DR.hist = [];
+  fitView(); recalcAll(); renderTable(); updateStatus(); draw(); persist();
+  $('btn-clearbg').hidden = false;
+}
+function showMsg(t){ $('up-msg').textContent = t; }
+function loadImageFile(file){
+  var rd = new FileReader();
+  rd.onload = function(){
+    var img = new Image();
+    img.onload = function(){ DR.pdf = null; $('pdfbox').hidden = true; setBg(img, img.naturalWidth, img.naturalHeight); showMsg(file.name+' dimuat. Atur skala dengan alat Skala.'); setTool('scale'); };
+    img.onerror = function(){ showMsg('Gambar tidak bisa dibuka. Coba format PNG atau JPG.'); };
+    img.src = rd.result;
+  };
+  rd.onerror = function(){ showMsg('File tidak bisa dibaca.'); };
+  rd.readAsDataURL(file);
+}
+var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function withPdfLib(cb, fail){
+  if(window.pdfjsLib){ cb(); return; }
+  var sc = document.createElement('script');
+  sc.src = PDFJS+'pdf.min.js';
+  sc.onload = function(){ try{ window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS+'pdf.worker.min.js'; cb(); }catch(e){ fail(); } };
+  sc.onerror = fail;
+  document.head.appendChild(sc);
+}
+function renderPdfPage(n, first){
+  DR.pdf.getPage(n).then(function(page){
+    var v1 = page.getViewport({scale:1}), sc = Math.min(3, 3200/Math.max(v1.width, v1.height)), vp = page.getViewport({scale:sc});
+    var c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    return page.render({canvasContext:c.getContext('2d'), viewport:vp}).promise.then(function(){
+      DR.pdfPage = n;
+      if(first) setBg(c, c.width, c.height);
+      else { var keep = DR.segs; DR.bg = c; DR.bgW = c.width; DR.bgH = c.height; DR.segs = keep; fitView(); draw(); }
+      showMsg('PDF halaman '+n+' dari '+DR.pdfN+' dimuat.');
+      if(first) setTool('scale');
+    });
+  }).catch(function(){ showMsg('Halaman PDF tidak bisa ditampilkan.'); });
+}
+function loadPdfFile(file){
+  showMsg('Memuat PDF…');
+  var failMsg = function(){ showMsg('PDF tidak bisa dimuat di sini. Simpan halaman sebagai gambar PNG atau JPG lalu unggah gambarnya.'); };
+  withPdfLib(function(){
+    var rd = new FileReader();
+    rd.onload = function(){
+      window.pdfjsLib.getDocument({data:new Uint8Array(rd.result)}).promise.then(function(pdf){
+        DR.pdf = pdf; DR.pdfN = pdf.numPages; $('pdfbox').hidden = false; $('pdf-page').value = 1; $('pdf-page').max = pdf.numPages; $('pdf-n').textContent = pdf.numPages;
+        renderPdfPage(1, true);
+      }).catch(failMsg);
+    };
+    rd.readAsArrayBuffer(file);
+  }, failMsg);
+}
+$('f-up').addEventListener('change', function(e){
+  var f = e.target.files && e.target.files[0]; if(!f) return;
+  if(/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) loadPdfFile(f); else loadImageFile(f);
+  e.target.value = '';
+});
+$('pdf-page').addEventListener('change', function(e){
+  var n = Math.round(parseNum(e.target.value));
+  if(DR.pdf && n>=1 && n<=DR.pdfN) renderPdfPage(n, false); else e.target.value = DR.pdfPage;
+});
+$('btn-clearbg').addEventListener('click', function(){
+  DR.bg = null; DR.pdf = null; $('pdfbox').hidden = true; $('btn-clearbg').hidden = true;
+  DR.pxPerM = 50; DR.cal = true; DR.scalePts = []; $('scale-form').hidden = true;
+  recalcAll(); renderTable(); fitView(); updateStatus(); draw(); persist(); showMsg('');
+});
+
+/* ---------- parameter global ---------- */
+$('lp-unit').addEventListener('change', function(e){ DR.unitQ = e.target.value; renderTable(); persist(); });
+$('lp-vt').addEventListener('input', function(e){ var v = parseNum(e.target.value); if(v>0){ DR.vt = v; recalcAll(); updateCells(); draw(); persist(); } });
+$('lp-ar').addEventListener('input', function(e){ var v = parseNum(e.target.value); if(v>=1){ DR.ar = v; recalcAll(); updateCells(); draw(); persist(); } });
+$('lp-fit').addEventListener('input', function(e){ var v = parseNum(e.target.value); DR.fit = isFinite(v) && v>=0 ? v : 0; updateTotals(); persist(); });
+$('lp-shape').addEventListener('change', function(e){ DR.defShape = e.target.value; persist(); });
+
+/* ---------- tabel ruas ---------- */
+function segById(id){ for(var i=0;i<DR.segs.length;i++){ if(DR.segs[i].id===id) return DR.segs[i]; } return null; }
+function delSeg(id){ pushHist(); DR.segs = DR.segs.filter(function(s){ return s.id!==id; }); if(DR.sel===id) DR.sel = null; renderTable(); draw(); persist(); }
+function syncSel(){
+  document.querySelectorAll('#segbody tr').forEach(function(tr){ tr.classList.toggle('is-sel', Number(tr.getAttribute('data-id'))===DR.sel); });
+}
+function renderTable(){
+  var body = $('segbody');
+  if(!DR.segs.length){
+    body.innerHTML = '<tr><td colspan="11" class="empty">Belum ada duct. Pilih alat Gambar duct, lalu klik pada kanvas untuk membuat ruas pertama.</td></tr>';
+    updateTotals(); return;
+  }
+  body.innerHTML = DR.segs.map(function(s,i){
+    var id = s.id, fixed = s.mode==='fixed';
+    var size = fixed
+      ? (s.shape==='circ'
+          ? '<input class="mini" id="s-D-'+id+'" data-f="D" type="text" inputmode="decimal" autocomplete="off" aria-label="Diameter mm" value="'+sig(s.D,4)+'">'
+          : '<input class="mini" id="s-W-'+id+'" data-f="W" type="text" inputmode="decimal" autocomplete="off" aria-label="Lebar mm" value="'+sig(s.W,4)+'"><input class="mini" id="s-H-'+id+'" data-f="H" type="text" inputmode="decimal" autocomplete="off" aria-label="Tinggi mm" value="'+sig(s.H,4)+'">')
+      : '';
+    return '<tr data-id="'+id+'" class="'+(DR.sel===id?'is-sel':'')+'">'+
+      '<td class="c-n">'+(i+1)+'</td>'+
+      '<td class="c-L r"></td>'+
+      '<td><input class="mini q" id="s-Q-'+id+'" data-f="Q" type="text" inputmode="decimal" autocomplete="off" aria-label="Debit ruas '+(i+1)+'" value="'+qDisp(s)+'"></td>'+
+      '<td><select class="sel xs" id="s-shape-'+id+'" data-f="shape" aria-label="Bentuk"><option value="circ"'+(s.shape==='circ'?' selected':'')+'>Bulat</option><option value="rect"'+(s.shape==='rect'?' selected':'')+'>Persegi</option></select></td>'+
+      '<td><div class="sz"><select class="sel xs" id="s-mode-'+id+'" data-f="mode" aria-label="Cara ukuran"><option value="auto"'+(!fixed?' selected':'')+'>Otomatis</option><option value="fixed"'+(fixed?' selected':'')+'>Tetap (mm)</option></select>'+size+'</div></td>'+
+      '<td class="c-size"></td><td class="c-v r"></td><td class="c-dp r"></td><td class="c-dps r"></td>'+
+      '<td class="c"><input type="checkbox" id="s-inc-'+id+'" data-f="inc" aria-label="Masuk jalur hitung"'+(s.inc?' checked':'')+'></td>'+
+      '<td><div class="acts"><button type="button" class="use" data-a="open" title="Buka ruas ini di kalkulator">Kalkulator</button><button type="button" class="use del" data-a="del" aria-label="Hapus ruas '+(i+1)+'">Hapus</button></div></td></tr>';
+  }).join('');
+  updateCells();
+}
+function updateCells(){
+  DR.segs.forEach(function(s){
+    var tr = document.querySelector('#segbody tr[data-id="'+s.id+'"]'); if(!tr) return;
+    var r = s._r;
+    tr.querySelector('.c-L').textContent = sig(r.L,3);
+    var sz = tr.querySelector('.c-size'), v = tr.querySelector('.c-v'), dp = tr.querySelector('.c-dp'), dps = tr.querySelector('.c-dps');
+    if(r.ok){
+      sz.textContent = sizeTxt(r.geom); v.textContent = sig(r.e.v,3)+' m/s'; dp.textContent = sig(r.e.dP,3)+' Pa/m'; dps.textContent = sig(r.dPseg,3)+' Pa';
+      var L = level(r.e.v, r.e.dP);
+      v.className = 'c-v r lv-'+L.v; dp.className = 'c-dp r lv-'+L.p;
+    } else { sz.textContent = '–'; v.textContent = '–'; dp.textContent = '–'; dps.textContent = '–'; v.className = 'c-v r'; dp.className = 'c-dp r'; }
+  });
+  updateTotals();
+}
+function updateTotals(){
+  var L = 0, dp = 0, vmax = 0, n = 0, worst = 0;
+  DR.segs.forEach(function(s){ if(s.inc && s._r && s._r.ok){ L += s._r.L; dp += s._r.dPseg; vmax = Math.max(vmax, s._r.e.v); worst = Math.max(worst, s._r.lv); n++; } });
+  var extra = dp*DR.fit/100;
+  $('t-n').textContent = n+' dari '+DR.segs.length;
+  $('t-L').textContent = sig(L,4)+' m';
+  $('t-fr').textContent = sig(dp,4)+' Pa';
+  $('t-fit').textContent = '+ '+sig(extra,3)+' Pa';
+  $('t-fitl').textContent = 'Tambahan fitting ('+sig(DR.fit,3)+'%)';
+  $('t-tot').textContent = sig(dp+extra,4)+' Pa';
+  $('t-v').textContent = n ? sig(vmax,3)+' m/s' : '–';
+  $('t-tot').className = n ? 'big lv-'+worst : 'big';
+}
+$('segbody').addEventListener('input', function(e){
+  var el = e.target, tr = el.closest('tr'); if(!tr) return;
+  var s = segById(Number(tr.getAttribute('data-id'))), f = el.getAttribute('data-f'); if(!s || !f) return;
+  var v = parseNum(el.value);
+  if(f==='Q') s.Q = v*UNITS.Q[DR.unitQ];
+  else if(f==='D' || f==='W' || f==='H') s[f] = v;
+  else return;
+  if(f==='Q' && isFinite(v) && v>0) DR.defQ = s.Q;
+  s._r = calcSeg(s); updateCells(); draw(); persist();
+});
+$('segbody').addEventListener('change', function(e){
+  var el = e.target, tr = el.closest('tr'); if(!tr) return;
+  var s = segById(Number(tr.getAttribute('data-id'))), f = el.getAttribute('data-f'); if(!s || !f) return;
+  if(f==='inc'){ pushHist(); s.inc = el.checked; updateCells(); draw(); persist(); return; }
+  if(f==='shape' || f==='mode'){
+    pushHist(); s[f] = el.value;
+    if(f==='mode' && s.mode==='fixed' && s._r && s._r.ok){ var g = s._r.geom; if(g.type==='circ') s.D = Math.round(g.D*1000); else { s.W = Math.round(g.W*1000); s.H = Math.round(g.H*1000); } }
+    s._r = calcSeg(s); renderTable(); draw(); persist();
+  }
+});
+$('segbody').addEventListener('click', function(e){
+  var tr = e.target.closest('tr'); if(!tr || !tr.getAttribute('data-id')) return;
+  var id = Number(tr.getAttribute('data-id')), a = e.target.closest('button');
+  if(a && a.getAttribute('data-a')==='del'){ delSeg(id); return; }
+  if(a && a.getAttribute('data-a')==='open'){ openInCalc(segById(id)); return; }
+  if(e.target.closest('input,select')) return;
+  DR.sel = id; syncSel(); draw();
+});
+function openInCalc(s){
+  if(!s || !s._r || !s._r.ok) return;
+  var g = s._r.geom;
+  S.shape = g.type; S.vals.Q = s.Q; S.order = ['Q','dim'];
+  if(g.type==='circ') S.vals.D = g.D; else { S.vals.W = g.W; S.vals.H = g.H; }
+  recompute(); render(true); showView('calc'); window.scrollTo({top:0, behavior:'smooth'});
+}
+$('btn-copytab').addEventListener('click', function(){
+  var btn = $('btn-copytab'), rows = ['No\tPanjang (m)\tDebit ('+DR.unitQ+')\tBentuk\tUkuran (mm)\tv (m/s)\tdP/L (Pa/m)\tdP ruas (Pa)\tMasuk hitung'];
+  DR.segs.forEach(function(s,i){
+    var r = s._r;
+    rows.push([i+1, sig(r.L,3), qDisp(s), s.shape==='circ'?'Bulat':'Persegi', r.ok?sizeTxt(r.geom):'', r.ok?sig(r.e.v,3):'', r.ok?sig(r.e.dP,3):'', r.ok?sig(r.dPseg,3):'', s.inc?'ya':'tidak'].join('\t'));
+  });
+  var tot = $('t-tot').textContent; rows.push('Total\t'+$('t-L').textContent+'\t\t\t\t\t\t'+tot+'\t');
+  var txt = rows.join('\n');
+  function done(m){ btn.textContent = m; setTimeout(function(){ btn.textContent = 'Salin tabel'; }, 1600); }
+  function fb(){ var ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); var ok=false; try{ ok = document.execCommand('copy'); }catch(e2){} document.body.removeChild(ta); done(ok?'Tersalin':'Gagal menyalin'); }
+  try{ navigator.clipboard.writeText(txt).then(function(){ done('Tersalin'); }, fb); }catch(err){ fb(); }
+});
+
+/* ---------- pindah tampilan ---------- */
+function showView(name){
+  ['calc','draw','rekap'].forEach(function(v){
+    $('view-'+v).hidden = v!==name; $('nav-'+v).setAttribute('aria-selected', String(v===name));
+  });
+  document.querySelector('.hdr').classList.toggle('compact', name!=='calc');
+  if(name==='draw'){ recalcAll(); renderTable(); setTimeout(function(){ resizeCanvas(); }, 0); }
+  else if(AU.on) stopSound();
+  if(name==='rekap' && window.rekapRender) window.rekapRender();
+}
+$('nav-calc').addEventListener('click', function(){ showView('calc'); });
+$('nav-draw').addEventListener('click', function(){ showView('draw'); });
+if(window.ResizeObserver) new ResizeObserver(function(){ if(!$('view-draw').hidden) resizeCanvas(); }).observe($('cv-wrap'));
+window.addEventListener('resize', function(){ if(!$('view-draw').hidden) resizeCanvas(); });
+
+/* mulai */
+(function(){
+  if(restore()){ $('lp-unit').value = DR.unitQ; $('lp-vt').value = DR.vt; $('lp-ar').value = DR.ar; $('lp-fit').value = DR.fit; $('lp-shape').value = DR.defShape; }
+  else {
+    // contoh awal: jalur utama dengan dua cabang, ditandai sebagai contoh
+    var P = function(m){ return m*DR.pxPerM; };
+    var mk = function(x1,y1,x2,y2,Q){ var s = {id:DR.nextId++, x1:P(x1), y1:P(y1), x2:P(x2), y2:P(y2), Q:Q, shape:'circ', mode:'auto', D:315, W:500, H:300, inc:true}; DR.segs.push(s); };
+    mk(2,3,12,3,0.9); mk(12,3,12,9,0.5); mk(12,3,20,3,0.4);
+    DR.sel = null; DR.example = true;
+  }
+  recalcAll(); setTool('pan'); renderTable();
+})();
+
+
+/* ===== Lembar rekap SAD/RAG ===== */
+var RKD = function(){
+  return {
+    uraian:'AHU Aula', cap:7650, retPct:100, nS:4, nR:2,
+    rooms:[{n:'Aula', a:180}],
+    shape:'rect', ar:2.2, hmax:400, slotH:120, vOut:2.5,
+    vtS:[6,4,3,2.5,2.5,2.5,2.5,2.5], vtR:[6,3.2,3,2.5,2.5,2.5,2.5,2.5]
+  };
+};
+var RK = RKD();
+var rkSaveT = null;
+function rkPersist(){
+  clearTimeout(rkSaveT);
+  rkSaveT = setTimeout(function(){ try{ localStorage.setItem('duct-rekap-v1', JSON.stringify(RK)); }catch(e){} }, 400);
+}
+(function(){
+  try{
+    var j = JSON.parse(localStorage.getItem('duct-rekap-v1')||'null');
+    if(j && j.rooms && j.vtS){ var d = RKD(); for(var k in d){ if(j[k]!==undefined) d[k] = j[k]; } RK = d; RK.fromSaved = true; }
+  }catch(e){}
+})();
+
+function idf(x, d){ return isFinite(x) ? x.toFixed(d).replace('.', ',') : '–'; }
+function levelsFor(N){ var a = [N], n = N; while(n>1){ n = Math.ceil(n/2); a.push(n); } return a; }
+function rkRows(side){
+  var N = side==='S' ? RK.nS : RK.nR, Qt = RK.cap*(side==='S' ? 1 : RK.retPct/100), q = Qt/N;
+  var vts = side==='S' ? RK.vtS : RK.vtR, rows = [];
+  levelsFor(N).forEach(function(n, i){ rows.push({kind:'duct', n:n, cmh:n*q, i:i, vt:(vts[i]!=null ? vts[i] : vts[vts.length-1])}); });
+  rows.push({kind:'out', n:1, cmh:q});
+  return rows;
+}
+function rkSize(row){
+  var Q = row.cmh/3600;
+  if(!(Q>0)) return null;
+  if(row.kind==='out'){
+    var L = Math.ceil(Q/RK.vOut/(RK.slotH/1000)*1000/50)*50;
+    return {type:'rect', W:Math.max(50,L)/1000, H:RK.slotH/1000};
+  }
+  if(!(row.vt>0)) return null;
+  if(RK.shape==='circ'){
+    var d = Math.sqrt(4*Q/(Math.PI*row.vt))*1000, D = 0;
+    for(var i=0;i<STD_D.length;i++){ if(STD_D[i] >= d-0.5){ D = STD_D[i]; break; } }
+    if(!D) D = Math.ceil(d/50)*50;
+    return {type:'circ', D:D/1000};
+  }
+  var A = Q/row.vt*1e6, ar = RK.ar>=1 ? RK.ar : 1, hm = RK.hmax>=100 ? RK.hmax : 400;
+  var H = Math.min(hm, Math.max(150, Math.round(Math.sqrt(A/ar)/50)*50));
+  var W = Math.max(H, Math.ceil(A/H/50)*50);
+  return {type:'rect', W:W/1000, H:H/1000};
+}
+function rkDimTxt(g){ return g.type==='circ' ? 'Ø'+Math.round(g.D*1000) : Math.round(g.W*1000)+'x'+Math.round(g.H*1000); }
+
+/* ---------- ruangan ---------- */
+function rkRoomsHtml(){
+  return RK.rooms.map(function(r,i){
+    return '<div class="room" data-i="'+i+'">'+
+      '<input class="inp" id="rk-rn-'+i+'" data-f="n" type="text" autocomplete="off" aria-label="Nama ruangan '+(i+1)+'" placeholder="Nama ruangan" value="'+String(r.n).replace(/"/g,'&quot;')+'">'+
+      '<input class="mini" id="rk-ra-'+i+'" data-f="a" type="text" inputmode="decimal" autocomplete="off" aria-label="Luas ruangan '+(i+1)+' (m²)" placeholder="m²" value="'+(isFinite(r.a)&&r.a!==''?sig(r.a,5):'')+'">'+
+      '<button type="button" class="use del" data-a="del" aria-label="Hapus ruangan '+(i+1)+'">Hapus</button></div>';
+  }).join('');
+}
+function rkTotals(){
+  var tot = 0; RK.rooms.forEach(function(r){ var a = Number(r.a); if(a>0) tot += a; });
+  $('rk-total').textContent = idf(tot, tot%1 ? 1 : 0)+' m²';
+  var per = tot>0 ? RK.cap/tot : NaN;
+  $('rk-per').textContent = tot>0 ? idf(per,1)+' CMH/m²  ('+idf(per/3.6,2)+' L/s per m²)' : 'Isi luas ruangan untuk melihat debit per luas';
+  return tot;
+}
+
+/* ---------- tabel supply dan return ---------- */
+function rkBuildTable(side){
+  var rows = rkRows(side), tb = $('rk-body-'+side);
+  tb.innerHTML = rows.map(function(r, idx){
+    if(r.kind==='out'){
+      return '<tr data-s="'+side+'" data-k="out"><td class="c-n">Outlet</td><td class="r c-cmh"></td><td class="c-dim"></td><td class="r c-v"></td><td class="r c-f"></td><td class="note nowrap">'+(side==='S'?'slot':'grille')+'</td><td><button type="button" class="use" data-a="open">Kalkulator</button></td></tr>';
+    }
+    return '<tr data-s="'+side+'" data-k="duct" data-i="'+r.i+'"><td class="c-n">'+r.n+'</td><td class="r c-cmh"></td><td class="c-dim"></td><td class="r c-v"></td><td class="r c-f"></td>'+
+      '<td><input class="mini" id="rk-vt-'+side+'-'+r.i+'" data-f="vt" type="text" inputmode="decimal" autocomplete="off" aria-label="Kecepatan target '+(side==='S'?'supply':'return')+' ruas '+(r.i+1)+'" value="'+sig(r.vt,3)+'"></td>'+
+      '<td><button type="button" class="use" data-a="open">Kalkulator</button></td></tr>';
+  }).join('');
+  rkCalc(side);
+}
+function rkCalc(side){
+  var rows = rkRows(side), trs = $('rk-body-'+side).querySelectorAll('tr');
+  rows.forEach(function(r, idx){
+    var tr = trs[idx]; if(!tr) return;
+    var g = rkSize(r); r._g = g;
+    tr.querySelector('.c-cmh').textContent = String(Math.round(r.cmh));
+    var dimE = tr.querySelector('.c-dim'), vE = tr.querySelector('.c-v'), fE = tr.querySelector('.c-f');
+    if(!g){ dimE.textContent = '–'; vE.textContent = '–'; fE.textContent = '–'; vE.className = 'r c-v'; fE.className = 'r c-f'; tr._g = null; return; }
+    var e = evaluate(g, r.cmh/3600, S.eps), L = level(e.v, e.dP);
+    dimE.textContent = rkDimTxt(g); vE.textContent = idf(e.v,2); fE.textContent = idf(e.dP,2);
+    vE.className = 'r c-v lv-'+L.v; fE.className = 'r c-f lv-'+L.p;
+    tr._g = g; tr._q = r.cmh/3600; tr._e = e;
+  });
+}
+function rkRender(){
+  $('rk-uraian').value = RK.uraian; $('rk-cap').value = sig(RK.cap,6); $('rk-ret').value = sig(RK.retPct,4);
+  $('rk-nS').value = RK.nS; $('rk-nR').value = RK.nR; $('rk-shape').value = RK.shape; $('rk-ar').value = RK.ar;
+  $('rk-hmax').value = RK.hmax; $('rk-slot').value = RK.slotH; $('rk-vout').value = RK.vOut;
+  $('rk-ar-box').hidden = RK.shape==='circ'; $('rk-hmax-box').hidden = RK.shape==='circ';
+  $('rk-rooms').innerHTML = rkRoomsHtml(); rkTotals();
+  rkBuildTable('S'); rkBuildTable('R');
+  $('rk-ex').hidden = !!RK.fromSaved;
+}
+window.rekapRender = rkRender;
+function rkAll(){ rkCalc('S'); rkCalc('R'); rkTotals(); rkPersist(); }
+
+/* ---------- peristiwa ---------- */
+function rkNum(id, apply, min){
+  $(id).addEventListener('input', function(e){
+    var v = parseNum(e.target.value);
+    if(isFinite(v) && v>=(min||0)){ apply(v); RK.fromSaved = true; $('rk-ex').hidden = true; rkAll(); }
+  });
+}
+$('rk-uraian').addEventListener('input', function(e){ RK.uraian = e.target.value; rkPersist(); });
+rkNum('rk-cap', function(v){ RK.cap = v; }, 0);
+rkNum('rk-ret', function(v){ RK.retPct = v; }, 0);
+rkNum('rk-ar', function(v){ RK.ar = v; }, 1);
+rkNum('rk-hmax', function(v){ RK.hmax = v; }, 100);
+rkNum('rk-slot', function(v){ RK.slotH = v; }, 30);
+rkNum('rk-vout', function(v){ RK.vOut = v; }, 0.1);
+function rkCount(id, key, side){
+  $(id).addEventListener('input', function(e){
+    var v = Math.round(parseNum(e.target.value));
+    if(isFinite(v) && v>=1 && v<=64){ RK[key] = v; RK.fromSaved = true; $('rk-ex').hidden = true; rkBuildTable(side); rkTotals(); rkPersist(); }
+  });
+}
+rkCount('rk-nS','nS','S'); rkCount('rk-nR','nR','R');
+$('rk-shape').addEventListener('change', function(e){ RK.shape = e.target.value; $('rk-ar-box').hidden = RK.shape==='circ'; $('rk-hmax-box').hidden = RK.shape==='circ'; rkAll(); });
+
+$('rk-rooms').addEventListener('input', function(e){
+  var row = e.target.closest('.room'); if(!row) return;
+  var r = RK.rooms[Number(row.getAttribute('data-i'))], f = e.target.getAttribute('data-f'); if(!r) return;
+  if(f==='n') r.n = e.target.value; else r.a = e.target.value==='' ? '' : parseNum(e.target.value);
+  RK.fromSaved = true; $('rk-ex').hidden = true; rkTotals(); rkPersist();
+});
+$('rk-rooms').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-a="del"]'); if(!b) return;
+  var i = Number(b.closest('.room').getAttribute('data-i'));
+  RK.rooms.splice(i,1); if(!RK.rooms.length) RK.rooms.push({n:'', a:''});
+  $('rk-rooms').innerHTML = rkRoomsHtml(); rkTotals(); rkPersist();
+});
+$('rk-addroom').addEventListener('click', function(){
+  RK.rooms.push({n:'', a:''}); $('rk-rooms').innerHTML = rkRoomsHtml(); rkTotals(); rkPersist();
+  var el = $('rk-rn-'+(RK.rooms.length-1)); if(el) el.focus();
+});
+
+['S','R'].forEach(function(side){
+  var tb = $('rk-body-'+side);
+  tb.addEventListener('input', function(e){
+    var tr = e.target.closest('tr'); if(!tr || e.target.getAttribute('data-f')!=='vt') return;
+    var v = parseNum(e.target.value), i = Number(tr.getAttribute('data-i')), arr = side==='S' ? RK.vtS : RK.vtR;
+    if(isFinite(v) && v>0){ arr[i] = v; RK.fromSaved = true; $('rk-ex').hidden = true; rkCalc(side); rkPersist(); }
+  });
+  tb.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-a="open"]'); if(!b) return;
+    var tr = b.closest('tr'); if(!tr._g) return;
+    var g = tr._g;
+    S.shape = g.type; S.vals.Q = tr._q; S.order = ['Q','dim'];
+    if(g.type==='circ') S.vals.D = g.D; else { S.vals.W = g.W; S.vals.H = g.H; }
+    recompute(); render(true); showView('calc'); window.scrollTo({top:0, behavior:'smooth'});
+  });
+});
+
+$('rk-reset').addEventListener('click', function(){ RK = RKD(); try{ localStorage.removeItem('duct-rekap-v1'); }catch(e){} rkRender(); });
+
+$('rk-copy').addEventListener('click', function(){
+  var btn = $('rk-copy'), tot = 0; RK.rooms.forEach(function(r){ var a = Number(r.a); if(a>0) tot += a; });
+  var L = [];
+  L.push(['URAIAN','KAP (CMH)','RUANGAN','LUAS RUANGAN (m2)','TOTAL LUAS (m2)'].join('\t'));
+  RK.rooms.forEach(function(r,i){ L.push([i===0?RK.uraian:'', i===0?Math.round(RK.cap):'', r.n, (r.a===''||!isFinite(r.a))?'':idf(Number(r.a),1).replace(',0',''), i===0?idf(tot,1).replace(',0',''):''].join('\t')); });
+  L.push('');
+  L.push(['SAD/RAG','DEBIT (CMH)','DIMENSI (PxL)','V (m/s)','f (Pa/m)'].join('\t'));
+  [['SUPPLY','S'],['RETURN','R']].forEach(function(p){
+    L.push(p[0]);
+    $('rk-body-'+p[1]).querySelectorAll('tr').forEach(function(tr){
+      L.push([tr.querySelector('.c-n').textContent==='Outlet'?'':tr.querySelector('.c-n').textContent, tr.querySelector('.c-cmh').textContent, tr.querySelector('.c-dim').textContent, tr.querySelector('.c-v').textContent, tr.querySelector('.c-f').textContent].join('\t'));
+    });
+    L.push('');
+  });
+  var txt = L.join('\n');
+  function done(m){ btn.textContent = m; setTimeout(function(){ btn.textContent = 'Salin untuk Excel'; }, 1600); }
+  function fb(){ var ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); var ok=false; try{ ok = document.execCommand('copy'); }catch(e2){} document.body.removeChild(ta); done(ok?'Tersalin':'Gagal menyalin'); }
+  try{ navigator.clipboard.writeText(txt).then(function(){ done('Tersalin'); }, fb); }catch(err){ fb(); }
+});
+
+$('nav-rekap').addEventListener('click', function(){ showView('rekap'); });
+rkRender();
+
+
+/* ---------- init ---------- */
+function fillSelects(){
+  function opts(id, kind){
+    var el = $(id); el.innerHTML = Object.keys(UNITS[kind]).map(function(u){ return '<option value="'+u+'">'+u+'</option>'; }).join('');
+    el.value = S.unit[kind==='L'?'L':kind];
+  }
+  opts('un-Q','Q'); opts('un-v','v'); opts('un-dP','dP'); opts('un-L','L');
+  $('mat').innerHTML = MATERIALS.map(function(m){ return '<option value="'+m[0]+'">'+m[1]+(m[2]!==null?' ('+m[2]+' mm)':'')+'</option>'; }).join('');
+  $('mat').value = S.mat;
+}
+fillSelects();
+recompute(); render(true);
+})();
+</script>
+
+</body></html>
